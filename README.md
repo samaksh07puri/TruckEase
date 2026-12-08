@@ -117,7 +117,7 @@ windows, and the 48-hour corridor heatmap.
 | Road routing | OSRM public demo | No |
 | Weather forecast | Open-Meteo | No |
 | Geocoding | Photon (OSM) with Open-Meteo fallback | No |
-| Map tiles | CARTO / OpenStreetMap | No |
+| Map tiles | Esri / OpenStreetMap | No |
 
 The app caches routing and weather responses in-process for 10 minutes by default.
 

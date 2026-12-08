@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400..900&family=Merriweather:ital,opsz,wght@0,18..144,300..900;1,18..144,300..900&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap');
+
 /* ==================================================================
    StormRoute — professional light-first UI with a full dark theme
    ================================================================== */
@@ -5,6 +7,7 @@
 :root {
   color-scheme: light;
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-heading: "Cinzel", "Playfair Display", Georgia, "Times New Roman", serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --bg: #f5f7fb;
@@ -149,10 +152,19 @@ p {
 h1,
 h2,
 h3,
-h4 {
-  letter-spacing: -0.025em;
+h4,
+h5,
+h6 {
+  font-family: var(--font-heading);
+  letter-spacing: -0.01em;
   line-height: 1.16;
   font-weight: 700;
+}
+
+.brand-text strong,
+.hero-card-title,
+.map-legend-title {
+  font-family: var(--font-heading);
 }
 
 ul,
@@ -2394,7 +2406,7 @@ ol {
 }
 
 [data-theme="dark"] .leaflet-tile-pane {
-  filter: brightness(0.82) contrast(1.08) saturate(0.9);
+  filter: saturate(0.72) brightness(0.96);
 }
 
 .endpoint-icon-wrap {
@@ -3393,7 +3405,7 @@ ol {
 
 .footer-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(200px, 1fr) minmax(150px, 0.7fr);
+  grid-template-columns: minmax(0, 1.6fr) minmax(150px, 0.6fr);
   gap: 34px;
   max-width: 1280px;
   margin: 0 auto;
@@ -3468,6 +3480,28 @@ ol {
 .footer-bottom span {
   flex: none;
   font-family: var(--font-mono);
+}
+
+.footer-bottom-copy {
+  display: grid;
+  gap: 6px;
+  max-width: 840px;
+  text-align: right;
+}
+
+.footer-credit {
+  color: var(--faint);
+  line-height: 1.6;
+}
+
+.footer-credit a {
+  color: var(--text-2);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.footer-credit a:hover {
+  color: var(--accent-ink);
 }
 
 .footer-bottom p {
@@ -3813,6 +3847,10 @@ ol {
   .footer-bottom {
     flex-direction: column;
     padding: 14px 16px 20px;
+  }
+
+  .footer-bottom-copy {
+    text-align: left;
   }
 
   .footer-bottom p {

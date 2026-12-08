@@ -32,10 +32,14 @@ export const MAP_INITIAL_VIEW = {
 };
 
 export const MAP_TILES = {
-  light: "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
-  dark: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
+  light:
+    "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+  dark:
+    "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
   attribution:
-    '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noreferrer">CARTO</a>',
+    'Tiles &copy; <a href="https://www.esri.com/" target="_blank" rel="noreferrer">Esri</a> &mdash; Sources: Esri, TomTom, Garmin, FAO, NOAA, USGS, &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors, and the GIS User Community',
+  maxNativeZoom: 16,
+  maxZoom: 19,
 };
 
 /* Risk scale: 0 low → 4 no travel. Fills are used on maps/bars. */
@@ -342,9 +346,9 @@ export const DATA_SOURCES = [
     href: "https://www.openstreetmap.org",
   },
   {
-    name: "CARTO",
+    name: "Esri",
     role: "Light & dark basemaps",
-    href: "https://carto.com",
+    href: "https://www.esri.com/en-us/maps-we-love/overview",
   },
 ];
 

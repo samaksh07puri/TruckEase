@@ -766,8 +766,9 @@ function RouteMap({ plan, activeRouteId, onSelectRoute, heatIndex, theme, heatVi
       initialThemeRef.current === "dark" ? MAP_TILES.dark : MAP_TILES.light,
       {
         attribution: MAP_TILES.attribution,
-        maxZoom: 18,
-        detectRetina: true,
+        maxZoom: MAP_TILES.maxZoom || 18,
+        maxNativeZoom: MAP_TILES.maxNativeZoom || 18,
+        detectRetina: false,
       }
     ).addTo(map);
 
@@ -2189,19 +2190,6 @@ function Footer({ health }) {
           </span>
         </div>
         <div>
-          <h4>Data sources</h4>
-          <ul className="footer-links">
-            {DATA_SOURCES.map((source) => (
-              <li key={source.name}>
-                <a href={source.href} target="_blank" rel="noreferrer">
-                  {source.name} <ExternalLink size={11} />
-                </a>
-                <small>{source.role}</small>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div>
           <h4>Jump to</h4>
           <ul className="footer-links">
             <li><a href="#planner">Trip planner</a></li>
@@ -2215,7 +2203,28 @@ function Footer({ health }) {
         <span>
           {APP.name} v{APP.version} · {new Date().getFullYear()}
         </span>
-        <p>{DISCLAIMER}</p>
+        <div className="footer-bottom-copy">
+          <p className="footer-credit">
+            Map data ©{" "}
+            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
+              OpenStreetMap
+            </a>{" "}
+            contributors{" · "}
+            Tiles by{" "}
+            <a href="https://www.esri.com/" target="_blank" rel="noreferrer">
+              Esri
+            </a>
+            {" · "}Routing by{" "}
+            <a href="https://project-osrm.org" target="_blank" rel="noreferrer">
+              OSRM
+            </a>
+            {" · "}Weather by{" "}
+            <a href="https://open-meteo.com" target="_blank" rel="noreferrer">
+              Open-Meteo
+            </a>
+          </p>
+          <p>{DISCLAIMER}</p>
+        </div>
       </div>
     </footer>
   );
