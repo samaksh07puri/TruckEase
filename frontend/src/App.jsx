@@ -2698,6 +2698,8 @@ function App() {
           </a>
           <nav className={cn("topnav", menuOpen && "topnav-open")} aria-label="Primary">
             <a href="#planner" className={cn(activeNav === "#planner" && "nav-active")} onClick={() => { setActiveNav("#planner"); setMenuOpen(false); }}>Planner</a>
+            <a href="#how" className={cn(activeNav === "#how" && "nav-active")} onClick={() => { setActiveNav("#how"); setMenuOpen(false); }}>How it works</a>
+            <a href="#rules" className={cn(activeNav === "#rules" && "nav-active")} onClick={() => { setActiveNav("#rules"); setMenuOpen(false); }}>Risk rules</a>
           </nav>
           <div className="topbar-spacer" aria-hidden="true" />
           <button
@@ -2713,6 +2715,8 @@ function App() {
         </div>
         <div id="mobile-nav" className={cn("mobile-nav", menuOpen && "mobile-nav-open")}>
           <a href="#planner" className={cn(activeNav === "#planner" && "nav-active")} onClick={() => { setActiveNav("#planner"); setMenuOpen(false); }}>Planner</a>
+          <a href="#how" className={cn(activeNav === "#how" && "nav-active")} onClick={() => { setActiveNav("#how"); setMenuOpen(false); }}>How it works</a>
+          <a href="#rules" className={cn(activeNav === "#rules" && "nav-active")} onClick={() => { setActiveNav("#rules"); setMenuOpen(false); }}>Risk rules</a>
         </div>
       </header>
 
