@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import logoImg from "./assets/logo.png";
 import L from "leaflet";
 import {
   Activity,
@@ -8,6 +9,7 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
+  ChevronUp,
   CircleDot,
   Cloud,
   CloudDrizzle,
@@ -29,7 +31,7 @@ import {
   LocateFixed,
   Map as MapIcon,
   MapPin,
-  Moon,
+  Menu,
   Pause,
   Play,
   Printer,
@@ -50,6 +52,8 @@ import {
   X,
   Zap,
 } from "lucide-react";
+import heroImg from "./assets/hero-global-logistics.webp";
+import heroMobileImg from "./assets/hero-mobile.jpeg";
 import {
   API,
   APP,
@@ -57,7 +61,6 @@ import {
   DATA_SOURCES,
   DEFAULT_INTERVAL,
   DEFAULT_LOAD_LB,
-  DISCLAIMER,
   HEATMAP_PLAY_MS,
   LOADING_STEPS,
   LOAD_PRESETS,
@@ -252,6 +255,15 @@ function Toast({ toast, onClose }) {
  * Place autocomplete
  * ------------------------------------------------------------------ */
 
+const DEFAULT_CITY_SUGGESTIONS = [
+  { id: "default-chicago", label: "Chicago, Illinois, US", context: "Illinois, US", latitude: 41.8781, longitude: -87.6298 },
+  { id: "default-dallas", label: "Dallas, Texas, US", context: "Texas, US", latitude: 32.7767, longitude: -96.797 },
+  { id: "default-atlanta", label: "Atlanta, Georgia, US", context: "Georgia, US", latitude: 33.749, longitude: -84.388 },
+  { id: "default-denver", label: "Denver, Colorado, US", context: "Colorado, US", latitude: 39.7392, longitude: -104.9903 },
+  { id: "default-los-angeles", label: "Los Angeles, California, US", context: "California, US", latitude: 34.0522, longitude: -118.2437 },
+  { id: "default-seattle", label: "Seattle, Washington, US", context: "Washington, US", latitude: 47.6062, longitude: -122.3321 },
+];
+
 function PlaceInput({
   id,
   label,
@@ -269,42 +281,65 @@ function PlaceInput({
   const [active, setActive] = useState(-1);
   const [message, setMessage] = useState("");
   const boxRef = useRef(null);
+  const lastQueryRef = useRef("");
+  const requestRef = useRef(0);
+
+  const runSearch = async (query) => {
+    const q = (query || "").trim();
+    if (q.length < 2 || q === selectedLabel) {
+      setResults([]);
+      setLoading(false);
+      setMessage("");
+      setOpen(false);
+      return;
+    }
+    const requestId = ++requestRef.current;
+    setLoading(true);
+    setMessage("");
+    try {
+      const response = await fetch(`${API.geocode}?q=${encodeURIComponent(q)}&limit=6`);
+      if (!response.ok) throw new Error("Search unavailable");
+      const data = await response.json();
+      if (requestId !== requestRef.current) return;
+      const list = Array.isArray(data.results) ? data.results : [];
+      lastQueryRef.current = q;
+      setResults(list);
+      setOpen(true);
+      setActive(-1);
+      setMessage(list.length === 0 ? "Sorry Result not found" : "");
+    } catch (error) {
+      if (requestId !== requestRef.current) return;
+      setResults([]);
+      setOpen(true);
+      setMessage("Location search is unavailable - you can enter lat,lng instead.");
+    } finally {
+      if (requestId === requestRef.current) setLoading(false);
+    }
+  };
 
   useEffect(() => {
     const query = (value || "").trim();
+    if (!query) {
+      setResults(DEFAULT_CITY_SUGGESTIONS);
+      setLoading(false);
+      setMessage("");
+      lastQueryRef.current = "";
+      return undefined;
+    }
     if (query.length < 2 || query === selectedLabel) {
       setResults([]);
       setLoading(false);
       setMessage("");
+      lastQueryRef.current = "";
       return undefined;
     }
-    const controller = new AbortController();
-    const timer = setTimeout(async () => {
-      setLoading(true);
-      setMessage("");
-      try {
-        const response = await fetch(
-          `${API.geocode}?q=${encodeURIComponent(query)}&limit=6`,
-          { signal: controller.signal }
-        );
-        if (!response.ok) throw new Error("Search unavailable");
-        const data = await response.json();
-        setResults(Array.isArray(data.results) ? data.results : []);
-        setOpen(true);
-        setActive(-1);
-      } catch (error) {
-        if (error.name !== "AbortError") {
-          setResults([]);
-          setMessage("Location search is unavailable — you can enter lat,lng instead.");
-        }
-      } finally {
-        setLoading(false);
-      }
-    }, 280);
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
+    // If we already have results for this exact query, just keep them ready.
+    if (lastQueryRef.current === query && results.length > 0) return undefined;
+    const timer = setTimeout(() => {
+      runSearch(query);
+    }, 180);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value, selectedLabel]);
 
   useEffect(() => {
@@ -320,9 +355,15 @@ function PlaceInput({
     setOpen(false);
     setResults([]);
     setActive(-1);
+    setMessage("");
+    lastQueryRef.current = place?.label || "";
   };
 
   const onKeyDown = (event) => {
+    if (event.key === "Escape") {
+      setOpen(false);
+      return;
+    }
     if (!open || results.length === 0) return;
     if (event.key === "ArrowDown") {
       event.preventDefault();
@@ -333,17 +374,33 @@ function PlaceInput({
     } else if (event.key === "Enter" && active >= 0) {
       event.preventDefault();
       choose(results[active]);
-    } else if (event.key === "Escape") {
-      setOpen(false);
     }
+  };
+
+  const showSuggestions = () => {
+    const query = (value || "").trim();
+    if (!query) {
+      setResults(DEFAULT_CITY_SUGGESTIONS);
+      setMessage("");
+      setActive(-1);
+      setOpen(true);
+      return;
+    }
+    if (query.length < 2 || query === selectedLabel) return;
+    if (results.length > 0 && lastQueryRef.current === query) {
+      setOpen(true);
+      return;
+    }
+    setOpen(true);
+    runSearch(query);
   };
 
   return (
     <div className="field place-field" ref={boxRef}>
       <label className="field-label" htmlFor={id}>
-        {label}
+        {label} <span className="req-star" aria-hidden="true">*</span>
       </label>
-      <div className={cn("input-wrap", open && results.length > 0 && "input-wrap-open")}>
+      <div className={cn("input-wrap", open && (results.length > 0 || (!!message && !loading)) && "input-wrap-open")}>
         {Icon ? <Icon size={17} className="input-icon" aria-hidden="true" /> : null}
         <input
           id={id}
@@ -355,12 +412,19 @@ function PlaceInput({
           value={value}
           autoFocus={autoFocus}
           onChange={(event) => {
-            onChange(event.target.value);
-            setOpen(true);
+            const next = event.target.value;
+            onChange(next);
+            if (!next.trim()) {
+              setResults(DEFAULT_CITY_SUGGESTIONS);
+              setMessage("");
+              setActive(-1);
+              setOpen(true);
+            } else {
+              setOpen(true);
+            }
           }}
-          onFocus={() => {
-            if (results.length > 0) setOpen(true);
-          }}
+          onFocus={showSuggestions}
+          onClick={showSuggestions}
           onKeyDown={onKeyDown}
           role="combobox"
           aria-expanded={open && results.length > 0}
@@ -378,6 +442,8 @@ function PlaceInput({
               onSelect(null);
               setResults([]);
               setOpen(false);
+              setMessage("");
+              lastQueryRef.current = "";
             }}
           >
             <X size={14} />
@@ -424,6 +490,7 @@ function PlannerForm({
   onSample,
   onLocate,
   locating,
+  showTitle = true,
 }) {
   const originId = useId();
   const destinationId = useId();
@@ -453,6 +520,15 @@ function PlannerForm({
     }));
   };
 
+  const canSubmit = Boolean(
+    form.origin.text.trim() &&
+    form.destination.text.trim() &&
+    form.departure &&
+    !String(form.departure).endsWith("T00:00") &&
+    String(form.loadLb).trim() !== "" &&
+    Number(String(form.loadLb).replace(/,/g, "")) > 0
+  );
+
   return (
     <form
       className="planner"
@@ -464,14 +540,12 @@ function PlannerForm({
     >
       <div className="planner-head">
         <div>
-          <span className="eyebrow">
-            <Zap size={13} /> Plan a weather-safe run
-          </span>
-          <h2>Where is the truck headed?</h2>
+          {showTitle ? <h2 className="planner-title">Plan a weather-safe run</h2> : <span />}
         </div>
-        <span className="planner-badge">
-          <ShieldCheck size={15} /> Load-aware rules
-        </span>
+        <button type="button" className="btn btn-ghost planner-locate" onClick={onLocate} disabled={loading || locating} aria-label="Use my location" title="Use my location">
+          {locating ? <Spinner size={15} /> : <LocateFixed size={16} />}
+          <span className="planner-locate-text">Use my location</span>
+        </button>
       </div>
 
       <div className="planner-grid">
@@ -482,10 +556,9 @@ function PlannerForm({
             icon={CircleDot}
             value={form.origin.text}
             selectedLabel={form.origin.place?.label}
-            placeholder="City, address, or lat,lng"
+            placeholder="e.g. Chicago, IL"
             onChange={(text) => updatePlace("origin", text)}
             onSelect={(place) => updatePlace("origin", place?.label || "", place)}
-            autoFocus
           />
           <button type="button" className="swap-btn" onClick={swap} title="Swap origin and destination" aria-label="Swap origin and destination">
             <ArrowUpDown size={15} />
@@ -496,7 +569,7 @@ function PlannerForm({
             icon={MapPin}
             value={form.destination.text}
             selectedLabel={form.destination.place?.label}
-            placeholder="City, address, or lat,lng"
+            placeholder="e.g. Dallas, TX"
             onChange={(text) => updatePlace("destination", text)}
             onSelect={(place) => updatePlace("destination", place?.label || "", place)}
           />
@@ -504,7 +577,7 @@ function PlannerForm({
 
         <div className="field">
           <label className="field-label" htmlFor={departureId}>
-            Departure <span className="field-optional">local time</span>
+            Departure <span className="field-optional">local time</span> <span className="req-star" aria-hidden="true">*</span>
           </label>
           <div className="input-wrap">
             <CalendarClock size={17} className="input-icon" aria-hidden="true" />
@@ -524,16 +597,16 @@ function PlannerForm({
 
         <div className="field load-field">
           <label className="field-label" htmlFor={loadId}>
-            <Scale size={14} /> Load weight
+            <Scale size={14} /> Load weight <span className="req-star" aria-hidden="true">*</span>
           </label>
           <div className="input-wrap">
             <input
               id={loadId}
               className="text-input load-input"
               type="number"
-              min="0"
+              min="1"
               max={MAX_LOAD_LB}
-              step="500"
+              step="1"
               inputMode="numeric"
               value={form.loadLb}
               onChange={(event) => update({ loadLb: event.target.value })}
@@ -541,23 +614,11 @@ function PlannerForm({
             />
             <span className="input-suffix">lb</span>
           </div>
-          <div className="preset-row" role="group" aria-label="Load presets">
-            {LOAD_PRESETS.map((preset) => (
-              <button
-                key={preset.label}
-                type="button"
-                className={cn("preset", Number(form.loadLb) === preset.value && "preset-active")}
-                onClick={() => update({ loadLb: preset.value })}
-              >
-                {preset.label}
-              </button>
-            ))}
-          </div>
         </div>
 
         <div className="field">
           <span className="field-label">
-            <Gauge size={14} /> Weather sampling
+            <Gauge size={14} /> Weather sampling <span className="req-star" aria-hidden="true">*</span>
           </span>
           <div className="segmented" role="group" aria-label="Checkpoint interval">
             {CHECKPOINT_INTERVALS.map((interval) => (
@@ -576,36 +637,10 @@ function PlannerForm({
       </div>
 
       <div className="planner-actions">
-        <button type="submit" className="btn btn-primary plan-btn" disabled={loading}>
-          {loading ? <Spinner size={17} /> : <RouteIcon size={17} />}
-          {loading ? "Scoring three routes…" : "Compare 3 routes"}
+        <button type="submit" className="btn btn-primary plan-btn" disabled={loading || !canSubmit}>
+          {loading ? <Spinner size={17} /> : <Search size={17} />}
+          {loading ? "Searching..." : "Search"}
         </button>
-        <button type="button" className="btn btn-ghost" onClick={onLocate} disabled={loading || locating}>
-          {locating ? <Spinner size={15} /> : <LocateFixed size={16} />}
-          Use my location
-        </button>
-        <span className="planner-note">
-          <Info size={14} /> Free APIs. No keys, no account.
-        </span>
-      </div>
-
-      <div className="samples">
-        <span className="samples-label">Try a corridor</span>
-        <div className="samples-list">
-          {SAMPLE_TRIPS.map((trip) => (
-            <button
-              key={trip.id}
-              type="button"
-              className="sample-chip"
-              onClick={() => onSample(trip)}
-              disabled={loading}
-              title={trip.note}
-            >
-              <span>{trip.name}</span>
-              <small>{trip.note}</small>
-            </button>
-          ))}
-        </div>
       </div>
     </form>
   );
@@ -674,7 +709,7 @@ const HeatLayer = L.Layer.extend({
     if (this._cells.length === 0) return;
 
     const zoom = map.getZoom();
-    const radius = Math.max(11, Math.min(34, 12 + (zoom - 3) * 4.5));
+    const radius = Math.max(12, Math.min(30, 12 + (zoom - 3) * 3.6));
     const index = this._index;
 
     for (const cell of this._cells) {
@@ -690,11 +725,11 @@ const HeatLayer = L.Layer.extend({
         continue;
       }
       const risk = riskFor(level);
-      const grow = level >= 3 ? 1.16 : 1;
+      const grow = level >= 3 ? 1.1 : 1;
       const r = radius * grow;
       const gradient = ctx.createRadialGradient(point.x, point.y, 0, point.x, point.y, r);
-      gradient.addColorStop(0, hexToRgba(risk.fill, level >= 3 ? 0.68 : 0.55));
-      gradient.addColorStop(0.5, hexToRgba(risk.fill, level >= 3 ? 0.36 : 0.26));
+      gradient.addColorStop(0, hexToRgba(risk.fill, level >= 3 ? 0.46 : 0.36));
+      gradient.addColorStop(0.5, hexToRgba(risk.fill, level >= 3 ? 0.24 : 0.16));
       gradient.addColorStop(1, hexToRgba(risk.fill, 0));
       ctx.fillStyle = gradient;
       ctx.beginPath();
@@ -736,7 +771,7 @@ function checkpointPopup(route, checkpoint) {
     </div>`;
 }
 
-function RouteMap({ plan, activeRouteId, onSelectRoute, heatIndex, theme, heatVisible }) {
+function RouteMap({ plan, activeRouteId, onSelectRoute, heatIndex, heatVisible }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const tileRef = useRef(null);
@@ -744,7 +779,6 @@ function RouteMap({ plan, activeRouteId, onSelectRoute, heatIndex, theme, heatVi
   const checkpointLayerRef = useRef(null);
   const heatLayerRef = useRef(null);
   const onSelectRef = useRef(onSelectRoute);
-  const initialThemeRef = useRef(theme);
 
   useEffect(() => {
     onSelectRef.current = onSelectRoute;
@@ -762,15 +796,12 @@ function RouteMap({ plan, activeRouteId, onSelectRoute, heatIndex, theme, heatVi
     map.setView(MAP_INITIAL_VIEW.center, MAP_INITIAL_VIEW.zoom);
     L.control.zoom({ position: "bottomright" }).addTo(map);
     L.control.scale({ position: "bottomright", imperial: true, metric: false, maxWidth: 120 }).addTo(map);
-    const tiles = L.tileLayer(
-      initialThemeRef.current === "dark" ? MAP_TILES.dark : MAP_TILES.light,
-      {
-        attribution: MAP_TILES.attribution,
-        maxZoom: MAP_TILES.maxZoom || 18,
-        maxNativeZoom: MAP_TILES.maxNativeZoom || 18,
-        detectRetina: false,
-      }
-    ).addTo(map);
+    const tiles = L.tileLayer(MAP_TILES.light, {
+      attribution: MAP_TILES.attribution,
+      maxZoom: MAP_TILES.maxZoom || 18,
+      maxNativeZoom: MAP_TILES.maxNativeZoom || 18,
+      detectRetina: false,
+    }).addTo(map);
 
     const routeLayer = L.layerGroup().addTo(map);
     const checkpointLayer = L.layerGroup().addTo(map);
@@ -796,10 +827,7 @@ function RouteMap({ plan, activeRouteId, onSelectRoute, heatIndex, theme, heatVi
     };
   }, []);
 
-  useEffect(() => {
-    if (!tileRef.current) return;
-    tileRef.current.setUrl(theme === "dark" ? MAP_TILES.dark : MAP_TILES.light);
-  }, [theme]);
+
 
   useEffect(() => {
     const map = mapRef.current;
@@ -848,15 +876,22 @@ function RouteMap({ plan, activeRouteId, onSelectRoute, heatIndex, theme, heatVi
         );
       }
 
-      for (const checkpoint of route.checkpoints || []) {
+      const checkpoints = route.checkpoints || [];
+      checkpoints.forEach((checkpoint, index) => {
         const risk = checkpoint.risk || {};
+        const level = Number(risk.level) || 0;
+        const isImportant = level >= 2;
+        const isEndpoint = index === 0 || index === checkpoints.length - 1;
+        const showMarker = isActive ? (isEndpoint || isImportant || index % 2 === 0) : (isEndpoint || isImportant);
+        if (!showMarker) return;
+
         const marker = L.circleMarker([checkpoint.lat, checkpoint.lon], {
-          radius: isActive ? 4.6 : 2.6,
-          color: isActive ? "#ffffff" : riskFor(risk.level).fill,
-          weight: isActive ? 1.5 : 0.5,
-          fillColor: riskFor(risk.level).fill,
-          fillOpacity: isActive ? 0.98 : 0.4,
-          opacity: isActive ? 1 : 0.6,
+          radius: isActive ? (isImportant ? 4.2 : 3.2) : (isImportant ? 3.2 : 2.2),
+          color: isActive ? "#ffffff" : riskFor(level).fill,
+          weight: isActive ? 1.25 : 0.5,
+          fillColor: riskFor(level).fill,
+          fillOpacity: isActive ? (isImportant ? 0.98 : 0.72) : 0.45,
+          opacity: isActive ? 1 : 0.55,
         });
         marker.bindPopup(checkpointPopup(route, checkpoint), {
           maxWidth: 280,
@@ -865,7 +900,7 @@ function RouteMap({ plan, activeRouteId, onSelectRoute, heatIndex, theme, heatVi
         });
         marker.on("click", () => onSelectRef.current?.(route.id));
         marker.addTo(checkpointLayer);
-      }
+      });
     }
 
     const origin = plan.meta?.origin;
@@ -936,7 +971,6 @@ function MapCard({
   setHeatIndex,
   playing,
   setPlaying,
-  theme,
   onShare,
   onPrint,
 }) {
@@ -958,7 +992,7 @@ function MapCard({
     <section className="card map-card" aria-label="Route map and corridor weather">
       <div className="card-head map-head">
         <div>
-          <span className="eyebrow">
+          <span>
             <MapIcon size={13} /> Route map
           </span>
           <h3>Three corridors, checkpoint by checkpoint</h3>
@@ -981,38 +1015,19 @@ function MapCard({
         </div>
       </div>
 
-      <div className="map-route-tabs" role="tablist" aria-label="Select route">
-        {plan.routes.map((route) => (
-          <button
-            key={route.id}
-            type="button"
-            role="tab"
-            aria-selected={route.id === activeRouteId}
-            className={cn("map-route-tab", route.id === activeRouteId && "map-route-tab-active")}
-            style={{ "--route-color": route.color }}
-            onClick={() => onSelectRoute(route.id)}
-          >
-            <span className="route-swatch" style={{ background: route.color }} />
-            <span>{route.name}</span>
-            <small>{formatMiles(route.distance_miles)}</small>
-            {route.recommended ? <ShieldCheck size={13} className="tab-shield" /> : null}
-          </button>
-        ))}
-      </div>
 
       <RouteMap
         plan={plan}
         activeRouteId={activeRouteId}
         onSelectRoute={onSelectRoute}
         heatIndex={heatIndex}
-        theme={theme}
         heatVisible={heatVisible}
       />
 
       <div className="heat-controls">
         <div className="heat-top">
           <div className="heat-title">
-            <span className="eyebrow">
+            <span>
               <Timer size={13} /> 48-hour corridor heatmap
             </span>
             <strong>
@@ -1111,7 +1126,7 @@ function RecommendationCard({ plan, onSelect }) {
         <ShieldCheck size={24} />
       </div>
       <div className="reco-body">
-        <span className="eyebrow">Recommended corridor</span>
+        <span>Recommended corridor</span>
         <h2>
           {best.name}
           <span className="reco-rank">Rank #{best.rank}</span>
@@ -1264,7 +1279,7 @@ function RouteCards({ plan, activeRouteId, onSelect }) {
     <section className="route-card-section" aria-label="Route comparison">
       <div className="section-heading">
         <div>
-          <span className="eyebrow">Route comparison</span>
+          <span>Route comparison</span>
           <h2>Three ways to run it</h2>
         </div>
         <span className="muted section-note">
@@ -1286,9 +1301,15 @@ function RouteCards({ plan, activeRouteId, onSelect }) {
 }
 
 function CheckpointTable({ route, interval }) {
-  const [criticalOnly, setCriticalOnly] = useState(false);
-  const [expanded, setExpanded] = useState(null);
   const checkpoints = route.checkpoints || [];
+  const [criticalOnly, setCriticalOnly] = useState(false);
+  const [expanded, setExpanded] = useState(() => checkpoints[0]?.mile ?? null);
+
+  useEffect(() => {
+    setExpanded((route.checkpoints || [])[0]?.mile ?? null);
+    setCriticalOnly(false);
+  }, [route.id]);
+
   const visible = criticalOnly
     ? checkpoints.filter((checkpoint) => checkpoint.risk.level >= 2)
     : checkpoints;
@@ -1297,7 +1318,7 @@ function CheckpointTable({ route, interval }) {
     <section className="card checkpoint-card" aria-label={`${route.name} checkpoints`}>
       <div className="card-head">
         <div>
-          <span className="eyebrow">
+          <span>
             <ListOrdered size={13} /> Checkpoint detail
           </span>
           <h3>{route.name}</h3>
@@ -1430,7 +1451,7 @@ function AlertsCard({ route }) {
     <section className="card alerts-card" aria-label="Weather alerts">
       <div className="card-head">
         <div>
-          <span className="eyebrow">
+          <span>
             <TriangleAlert size={13} /> Weather alerts
           </span>
           <h3>{alerts.length ? `${alerts.length} corridor alert${alerts.length > 1 ? "s" : ""}` : "Corridor is clear"}</h3>
@@ -1500,7 +1521,7 @@ function OptimizerCard({ optimizer, onApplyDeparture, loading }) {
     <section className="card optimizer-card" aria-label="Departure optimizer">
       <div className="card-head">
         <div>
-          <span className="eyebrow">
+          <span>
             <CalendarClock size={13} /> Departure optimizer
           </span>
           <h3>Could a later start avoid the worst weather?</h3>
@@ -1584,7 +1605,7 @@ function WarningsCard({ warnings }) {
     <section className="card warnings-card" aria-label="Data warnings">
       <div className="card-head">
         <div>
-          <span className="eyebrow">
+          <span>
             <Info size={13} /> Data notes
           </span>
           <h3>What to know about this plan</h3>
@@ -1662,7 +1683,7 @@ function MethodologyCard() {
               ))}
             </ul>
 
-            <h4 className="method-subhead">Recommendation order</h4>
+
             <ol className="rank-list">
               {RANKING_RULES.map((rule, index) => (
                 <li key={rule}>
@@ -1674,14 +1695,7 @@ function MethodologyCard() {
           </div>
         </div>
 
-        <div className="method-sources">
-          {DATA_SOURCES.map((source) => (
-            <a key={source.name} href={source.href} target="_blank" rel="noreferrer">
-              <ExternalLink size={13} /> {source.name}
-              <small>{source.role}</small>
-            </a>
-          ))}
-        </div>
+
       </div>
     </details>
   );
@@ -1695,7 +1709,6 @@ function Results({
   setHeatIndex,
   playing,
   setPlaying,
-  theme,
   onShare,
   onPrint,
   onEdit,
@@ -1711,7 +1724,7 @@ function Results({
     <div className="results" ref={resultsRef}>
       <div className="results-head">
         <div className="results-title">
-          <span className="eyebrow">
+          <span>
             <CheckCircle2 size={13} /> Plan ready · generated {formatClock(meta.generated_at)}
           </span>
           <h2>
@@ -1737,20 +1750,8 @@ function Results({
             </span>
           </div>
         </div>
-        <div className="results-actions">
-          <button type="button" className="btn btn-soft" onClick={onShare}>
-            <Share2 size={16} /> Share
-          </button>
-          <button type="button" className="btn btn-soft" onClick={onPrint}>
-            <Printer size={16} /> Print brief
-          </button>
-          <button type="button" className="btn btn-ghost" onClick={onEdit}>
-            <RefreshCw size={16} /> Edit trip
-          </button>
-        </div>
-      </div>
 
-      <RecommendationCard plan={plan} onSelect={onSelectRoute} />
+      </div>
 
       <RouteCards plan={plan} activeRouteId={activeRouteId} onSelect={onSelectRoute} />
 
@@ -1763,21 +1764,21 @@ function Results({
         setHeatIndex={setHeatIndex}
         playing={playing}
         setPlaying={setPlaying}
-        theme={theme}
         onShare={onShare}
         onPrint={onPrint}
       />
 
-      <div className="detail-grid">
-        <CheckpointTable route={activeRoute} interval={meta.interval_miles} />
-        <AlertsCard route={activeRoute} />
+      <div className="detail-grid detail-grid-with-optimizer">
+        <div className="detail-left">
+          <CheckpointTable route={activeRoute} interval={meta.interval_miles} />
+          <AlertsCard route={activeRoute} />
+        </div>
+        <OptimizerCard
+          optimizer={plan.departure_optimizer}
+          onApplyDeparture={onApplyDeparture}
+          loading={loading}
+        />
       </div>
-
-      <OptimizerCard
-        optimizer={plan.departure_optimizer}
-        onApplyDeparture={onApplyDeparture}
-        loading={loading}
-      />
 
       <WarningsCard warnings={plan.warnings} />
       <MethodologyCard />
@@ -1831,154 +1832,168 @@ const HOW_STEPS = [
   },
 ];
 
-function HeroArt() {
-  return (
-    <div className="hero-figure" aria-hidden="true">
-      <div className="hero-card">
-        <div className="hero-card-head">
-          <span className="hero-card-title">
-            <span className="hero-live-dot" /> Corridor comparison
-          </span>
-          <span className="hero-live">Live forecast</span>
-        </div>
-        <svg viewBox="0 0 480 300" role="presentation">
-          <defs>
-            <linearGradient id="heroFade" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="var(--hero-tint-a)" />
-              <stop offset="100%" stopColor="var(--hero-tint-b)" />
-            </linearGradient>
-          </defs>
-          <rect x="0" y="0" width="480" height="300" fill="url(#heroFade)" rx="14" />
-          <g stroke="var(--hero-grid)" strokeWidth="1">
-            {[40, 80, 120, 160, 200, 240, 280].map((y) => (
-              <line key={`h${y}`} x1="18" y1={y} x2="462" y2={y} />
-            ))}
-            {[60, 120, 180, 240, 300, 360, 420].map((x) => (
-              <line key={`v${x}`} x1={x} y1="24" x2={x} y2="276" />
-            ))}
-          </g>
-          <path
-            d="M52 250 C 130 238, 148 186, 214 176 S 322 140, 424 54"
-            fill="none"
-            stroke="#0F766E"
-            strokeWidth="5"
-            strokeLinecap="round"
-          />
-          <path
-            d="M52 250 C 138 248, 206 224, 258 190 S 342 118, 424 54"
-            fill="none"
-            stroke="#D97706"
-            strokeWidth="4"
-            strokeLinecap="round"
-            strokeDasharray="2 9"
-            opacity="0.8"
-          />
-          <path
-            d="M52 250 C 98 206, 152 214, 216 208 S 340 192, 424 54"
-            fill="none"
-            stroke="#7C3AED"
-            strokeWidth="4"
-            strokeLinecap="round"
-            opacity="0.55"
-          />
-          {[
-            [90, 242, "#22C55E"],
-            [152, 210, "#22C55E"],
-            [206, 180, "#F59E0B"],
-            [266, 160, "#22C55E"],
-            [318, 130, "#EA580C"],
-            [366, 92, "#DC2626"],
-          ].map(([x, y, color]) => (
-            <circle key={`${x}-${y}`} cx={x} cy={y} r="6" fill={color} stroke="#fff" strokeWidth="2" />
-          ))}
-          <circle cx="52" cy="250" r="10" fill="#0B1F3A" stroke="#fff" strokeWidth="3" />
-          <text x="52" y="254" textAnchor="middle" fontSize="9" fontWeight="700" fill="#fff">
-            A
-          </text>
-          <circle cx="424" cy="54" r="10" fill="#0F766E" stroke="#fff" strokeWidth="3" />
-          <text x="424" y="58" textAnchor="middle" fontSize="9" fontWeight="700" fill="#fff">
-            B
-          </text>
-        </svg>
-        <div className="hero-callout hero-callout-wind">
-          <Wind size={15} />
-          <span>
-            <small>Wyoming wind</small>
-            <strong>42 mph · Severe</strong>
-          </span>
-        </div>
-        <div className="hero-callout hero-callout-reco">
-          <ShieldCheck size={16} />
-          <span>
-            <small>Recommended</small>
-            <strong>1,003 mi · 0 severe mi</strong>
-          </span>
-        </div>
-      </div>
-      <div className="hero-glow" />
-    </div>
-  );
-}
+function Hero({ form, setForm, onSubmit, loading, onSample, onLocate, locating }) {
+  const mediaRef = useRef(null);
+  const sectionRef = useRef(null);
 
-function Hero({ onStart, onSample }) {
+  useEffect(() => {
+    const section = sectionRef.current;
+    const media = mediaRef.current;
+    if (!section || !media) return undefined;
+
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const rect = section.getBoundingClientRect();
+      const viewport = window.innerHeight || 1;
+      const total = Math.max(rect.height - viewport * 0.15, 1);
+      const scrolled = Math.min(Math.max(-rect.top, 0), total);
+      const progress = scrolled / total;
+      const scale = 1 + progress * 0.18;
+      const shift = progress * 48;
+      media.style.transform = `translate3d(0, ${shift}px, 0) scale(${scale.toFixed(4)})`;
+    };
+
+    const onScroll = () => {
+      if (raf) return;
+      raf = window.requestAnimationFrame(update);
+    };
+
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      if (raf) window.cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, []);
+
   return (
-    <section className="hero">
-      <div className="hero-copy">
-        <span className="eyebrow hero-eyebrow">
-          <Sparkles size={13} /> Weather-aware routing for heavy trucks
-        </span>
-        <h1>
-          Route around the weather,
-          <span>not into it.</span>
-        </h1>
-        <p>
-          Compare three road options, sample wind, rain and snow at every checkpoint
-          using the truck's ETA, apply your load rules, and put the safest corridor on
-          one clear map.
-        </p>
-        <div className="hero-actions">
-          <button type="button" className="btn btn-primary btn-large" onClick={onStart}>
-            <RouteIcon size={18} /> Plan a route
-          </button>
-          <button
-            type="button"
-            className="btn btn-soft btn-large"
-            onClick={() => onSample(SAMPLE_TRIPS[0])}
-          >
-            <Truck size={18} /> Try Chicago → Denver
-          </button>
-        </div>
-        <div className="hero-trust">
-          <span>
-            <ShieldCheck size={14} /> No API keys
-          </span>
-          <span>
-            <CheckCircle2 size={14} /> Free forecasts
-          </span>
-          <span>
-            <Timer size={14} /> 48-hour heatmap
-          </span>
+    <section className="hero hero-full" ref={sectionRef} id="planner" aria-label="Global Logistics Corridor Comparison">
+      <div className="hero-media" aria-hidden="true">
+        <picture>
+          <source media="(max-width: 760px)" srcSet={heroMobileImg} />
+          <img
+            ref={mediaRef}
+            src={heroImg}
+            alt=""
+            className="hero-media-img"
+            loading="eager"
+            fetchPriority="high"
+            decoding="async"
+          />
+        </picture>
+        <div className="hero-media-overlay" />
+        <div className="hero-media-glow" />
+      </div>
+
+      <div className="hero-inner hero-inner-planner">
+        <div className="hero-planner-wrap">
+          <PlannerForm
+            form={form}
+            setForm={setForm}
+            onSubmit={onSubmit}
+            loading={loading}
+            onSample={onSample}
+            onLocate={onLocate}
+            locating={locating}
+            showTitle={true}
+          />
         </div>
       </div>
-      <HeroArt />
     </section>
   );
 }
 
 function FeatureStrip() {
+  const [pos, setPos] = useState(12);
+  const trackRef = useRef(null);
+
+  const checkpoints = [12, 38, 62, 86];
+
+  const updatePos = (clientX) => {
+    const rect = trackRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const minStop = checkpoints[0];
+    const maxStop = checkpoints[checkpoints.length - 1];
+    const pct = Math.min(maxStop, Math.max(minStop, ((clientX - rect.left) / rect.width) * 100));
+    setPos(pct);
+  };
+
+  const handleMove = (event) => {
+    updatePos(event.clientX);
+  };
+
+  const handleLeave = () => {};
+
   return (
-    <section className="feature-strip" aria-label="Capabilities">
-      {FEATURES.map(({ icon: Icon, title, text }) => (
-        <div className="feature" key={title}>
-          <span className="feature-icon">
-            <Icon size={18} />
-          </span>
-          <div>
-            <strong>{title}</strong>
-            <p>{text}</p>
+    <section className="feature-strip feature-strip-road" aria-label="Capabilities">
+      <div className="road-stage">
+        <div className="road-copy">
+          <h2>Every mile checked before your truck rolls</h2>
+          <p>
+            StormRoute compares routes, reads weather at arrival time, and applies load-aware risk rules so dispatchers can choose with confidence.
+          </p>
+        </div>
+
+        <div
+          className="road-track road-track-active"
+          ref={trackRef}
+          onPointerMove={handleMove}
+          onPointerEnter={handleMove}
+          onPointerLeave={handleLeave}
+          tabIndex={0}
+          role="group"
+          aria-label="Road track showing StormRoute capabilities"
+        >
+          <div className="road-asphalt">
+            <div className="road-edge road-edge-top" />
+            <div className="road-line" />
+            <div className="road-edge road-edge-bottom" />
+
+            {checkpoints.map((cp, index) => {
+              const reached = pos >= cp - 4;
+              return (
+                <div
+                  key={`${cp}-${index}`}
+                  className={cn("road-checkpoint", reached && "road-checkpoint-reached")}
+                  style={{ left: `${cp}%` }}
+                  aria-hidden="true"
+                >
+                  <span className="road-checkpoint-dot" />
+                </div>
+              );
+            })}
+
+            <div className="road-runner" style={{ left: `${pos}%` }}>
+              <span className="road-runner-glow" aria-hidden="true" />
+              <img src={logoImg} alt="" className="road-runner-logo" draggable="false" />
+            </div>
           </div>
         </div>
-      ))}
+
+        <div className="road-cards road-cards-reveal">
+          {FEATURES.map(({ icon: Icon, title, text }, index) => {
+            const reached = pos >= checkpoints[index] - 4;
+            return (
+              <div
+                className={cn("feature road-feature-card", reached && "road-feature-card-visible")}
+                key={title}
+                aria-hidden={!reached}
+              >
+                <span className="feature-icon">
+                  <Icon size={18} />
+                </span>
+                <div>
+                  <strong>{title}</strong>
+                  <p>{text}</p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
     </section>
   );
 }
@@ -1988,9 +2003,6 @@ function HowItWorks() {
     <section className="info-section" id="how" aria-label="How StormRoute works">
       <div className="section-heading">
         <div>
-          <span className="eyebrow">
-            <Compass size={13} /> How it works
-          </span>
           <h2>From address to a weather-ranked decision</h2>
         </div>
         <span className="muted section-note">
@@ -2020,9 +2032,6 @@ function RiskExplainer() {
     <section className="info-section rules-section" id="rules" aria-label="Risk rules and ranking">
       <div className="section-heading">
         <div>
-          <span className="eyebrow">
-            <ShieldCheck size={13} /> Risk rules
-          </span>
           <h2>The thresholds are visible, not hidden</h2>
         </div>
         <span className="muted section-note">
@@ -2031,7 +2040,7 @@ function RiskExplainer() {
       </div>
 
       <div className="rules-grid">
-        {RISK_RULE_TABLE.map((rule) => (
+        {RISK_RULE_TABLE.map((rule, index) => (
           <div className="rule-card" key={rule.key}>
             <div className="rule-card-head">
               <span className="rule-icon">
@@ -2082,9 +2091,6 @@ function RiskExplainer() {
 
       <div className="ranking-strip">
         <div className="ranking-copy">
-          <span className="eyebrow">
-            <ListOrdered size={13} /> Recommendation order
-          </span>
           <h3>Safety first, then the clock</h3>
           <p>
             No-travel miles count as severe exposure. A route with fewer severe miles wins
@@ -2118,9 +2124,6 @@ function LoadingPanel({ step }) {
         <span className="loading-tag">Working</span>
       </div>
       <div className="loading-copy">
-        <span className="eyebrow">
-          <Spinner size={14} /> Building your plan
-        </span>
         <h3>Fetching roads and weather along three corridors…</h3>
         <p>
           Routing, checkpoint math and hourly forecast scoring usually takes 8–20 seconds
@@ -2163,76 +2166,72 @@ function ErrorBanner({ message, onRetry }) {
 }
 
 function Footer({ health }) {
+  const [jumpOpen, setJumpOpen] = useState(false);
+
   return (
     <footer className="footer">
       <div className="footer-grid">
         <div className="footer-brand">
           <span className="brand brand-footer">
             <span className="brand-mark" aria-hidden="true">
-              <Truck size={20} />
+              <img src={logoImg} alt="" className="brand-logo" />
             </span>
             <span className="brand-text">
               <strong>{APP.name}</strong>
               <small>{APP.tagline}</small>
             </span>
           </span>
-          <p>
+          <p className="footer-about">
             A dispatcher-friendly planning aid that puts severe weather exposure next to
             route time, load weight, and checkpoint-level forecasts.
           </p>
-          <span className={cn("api-status", `api-${health}`)}>
-            <span className="status-dot" />
-            {health === "online"
-              ? "Planner API online"
-              : health === "offline"
-                ? "Planner API unreachable"
-                : "Checking planner API"}
-          </span>
         </div>
-        <div>
-          <h4>Jump to</h4>
-          <ul className="footer-links">
+        <div className="footer-jump">
+          <button
+            type="button"
+            className="footer-jump-toggle"
+            onClick={() => setJumpOpen((v) => !v)}
+            aria-expanded={jumpOpen}
+            aria-controls="footer-jump-links"
+          >
+            <span>Jump to</span>
+            <ChevronDown size={16} className={cn("footer-jump-arrow", jumpOpen && "footer-jump-arrow-open")} />
+          </button>
+          <h4 className="footer-jump-title">Jump to</h4>
+          <ul id="footer-jump-links" className={cn("footer-links", jumpOpen && "footer-links-open")}>
             <li><a href="#planner">Trip planner</a></li>
-            <li><a href="#how">How it works</a></li>
-            <li><a href="#rules">Risk rules</a></li>
-            <li><a href="#top">Back to top</a></li>
           </ul>
         </div>
       </div>
-      <div className="footer-bottom">
-        <span>
-          {APP.name} v{APP.version} · {new Date().getFullYear()}
-        </span>
-        <div className="footer-bottom-copy">
-          <p className="footer-credit">
-            Map data ©{" "}
-            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
-              OpenStreetMap
-            </a>{" "}
-            contributors{" · "}
-            Tiles by{" "}
-            <a href="https://www.esri.com/" target="_blank" rel="noreferrer">
-              Esri
-            </a>
-            {" · "}Routing by{" "}
-            <a href="https://project-osrm.org" target="_blank" rel="noreferrer">
-              OSRM
-            </a>
-            {" · "}Weather by{" "}
-            <a href="https://open-meteo.com" target="_blank" rel="noreferrer">
-              Open-Meteo
-            </a>
-          </p>
-          <p>{DISCLAIMER}</p>
-        </div>
+      <div className="footer-bottom footer-bottom-centered">
+        <p className="footer-name">
+          <img src={logoImg} alt="" className="footer-name-logo" />
+          <strong>{APP.name}</strong>
+          <span>&middot; {new Date().getFullYear()}</span>
+        </p>
+        <p className="footer-credit">
+          Map data ©{" "}
+          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
+            OpenStreetMap
+          </a>{" "}
+          contributors{" · "}
+          Tiles by{" "}
+          <a href="https://www.esri.com/" target="_blank" rel="noreferrer">
+            Esri
+          </a>
+          {" · "}Routing by{" "}
+          <a href="https://project-osrm.org" target="_blank" rel="noreferrer">
+            OSRM
+          </a>
+          {" · "}Weather by{" "}
+          <a href="https://open-meteo.com" target="_blank" rel="noreferrer">
+            Open-Meteo
+          </a>
+        </p>
       </div>
     </footer>
   );
 }
-
-/* ------------------------------------------------------------------ *
- * App
- * ------------------------------------------------------------------ */
 
 function createInitialForm() {
   const base = {
@@ -2269,10 +2268,10 @@ function createInitialForm() {
   const interval = Number(stored.interval);
 
   return {
-    origin: readPlace(stored.origin),
-    destination: readPlace(stored.destination),
+    origin: base.origin,
+    destination: base.destination,
     departure: validDeparture ? toLocalInput(departure) : base.departure,
-    loadLb: Number.isFinite(load) && load >= 0 && load <= MAX_LOAD_LB ? stored.loadLb : DEFAULT_LOAD_LB,
+    loadLb: Number.isFinite(load) && load > 0 && load <= MAX_LOAD_LB ? stored.loadLb : DEFAULT_LOAD_LB,
     interval: CHECKPOINT_INTERVALS.includes(interval) ? interval : DEFAULT_INTERVAL,
   };
 }
@@ -2283,6 +2282,12 @@ function buildPayload(sourceForm) {
   if (!originText) return { error: "Enter an origin city, address, or lat,lng." };
   if (!destinationText) return { error: "Enter a destination city, address, or lat,lng." };
 
+  if (!sourceForm.departure) {
+    return { error: "Select departure date and time." };
+  }
+  if (String(sourceForm.departure).endsWith("T00:00")) {
+    return { error: "Departure time cannot be 00:00. Select a valid local time." };
+  }
   const departure = new Date(sourceForm.departure);
   if (Number.isNaN(departure.getTime())) {
     return { error: "Choose a valid departure date and time." };
@@ -2301,8 +2306,8 @@ function buildPayload(sourceForm) {
     return { error: "Enter the load weight in pounds." };
   }
   const load = Number(String(sourceForm.loadLb).replace(/,/g, ""));
-  if (!Number.isFinite(load) || load < 0 || load > MAX_LOAD_LB) {
-    return { error: `Load weight must be between 0 and ${formatNumber(MAX_LOAD_LB)} lb.` };
+  if (!Number.isFinite(load) || load <= 0 || load > MAX_LOAD_LB) {
+    return { error: `Load weight must be greater than 0 and up to ${formatNumber(MAX_LOAD_LB)} lb.` };
   }
 
   const interval = Number(sourceForm.interval);
@@ -2413,15 +2418,6 @@ async function copyText(text) {
 }
 
 function App() {
-  const [theme, setTheme] = useState(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE.theme);
-      if (stored === "light" || stored === "dark") return stored;
-    } catch {
-      /* ignore */
-    }
-    return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-  });
   const [form, setForm] = useState(createInitialForm);
   const [plan, setPlan] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -2433,6 +2429,10 @@ function App() {
   const [toast, setToast] = useState(null);
   const [health, setHealth] = useState("checking");
   const [locating, setLocating] = useState(false);
+  const [navSolid, setNavSolid] = useState(false);
+  const [showTop, setShowTop] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [activeNav, setActiveNav] = useState("#planner");
 
   const resultsRef = useRef(null);
   const plannerRef = useRef(null);
@@ -2443,13 +2443,24 @@ function App() {
   }, []);
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    try {
-      localStorage.setItem(STORAGE.theme, theme);
-    } catch {
-      /* ignore */
+    if (plan) {
+      setNavSolid(true);
+      return undefined;
     }
-  }, [theme]);
+    const onScroll = () => {
+      setNavSolid(window.scrollY > Math.max((window.innerHeight || 0) - 90, 120));
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [plan]);
+
+  useEffect(() => {
+    const onScroll = () => setShowTop(window.scrollY > 500);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   useEffect(() => {
     try {
@@ -2665,70 +2676,66 @@ function App() {
 
   return (
     <div className="app" id="top">
-      <header className="topbar">
+      <header className={cn("topbar", navSolid && "topbar-solid", menuOpen && "topbar-menu-open")}>
         <div className="topbar-inner">
           <a
             className="brand"
             href="#top"
             onClick={(event) => {
               event.preventDefault();
+              setMenuOpen(false);
+              setActiveNav("#planner");
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
           >
             <span className="brand-mark" aria-hidden="true">
-              <Truck size={20} />
+              <img src={logoImg} alt="" className="brand-logo" />
             </span>
             <span className="brand-text">
               <strong>{APP.name}</strong>
               <small>{APP.tagline}</small>
             </span>
           </a>
-          <nav className="topnav" aria-label="Primary">
-            <a href="#planner">Planner</a>
-            <a href="#how">How it works</a>
-            <a href="#rules">Risk rules</a>
+          <nav className={cn("topnav", menuOpen && "topnav-open")} aria-label="Primary">
+            <a href="#planner" className={cn(activeNav === "#planner" && "nav-active")} onClick={() => { setActiveNav("#planner"); setMenuOpen(false); }}>Planner</a>
           </nav>
-          <div className="top-actions">
-            <span className={cn("api-status", `api-${health}`)} title="Planner API status">
-              <span className="status-dot" />
-              {health === "online" ? "API online" : health === "offline" ? "API offline" : "Checking API"}
-            </span>
-            <button
-              type="button"
-              className="icon-btn"
-              onClick={() => setTheme((current) => (current === "dark" ? "light" : "dark"))}
-              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-              title={theme === "dark" ? "Light mode" : "Dark mode"}
-            >
-              {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
-            </button>
-          </div>
+          <div className="topbar-spacer" aria-hidden="true" />
+          <button
+            type="button"
+            className="menu-toggle"
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={menuOpen}
+            aria-controls="mobile-nav"
+            onClick={() => setMenuOpen((v) => !v)}
+          >
+            {menuOpen ? <X size={22} /> : <Menu size={22} />}
+          </button>
+        </div>
+        <div id="mobile-nav" className={cn("mobile-nav", menuOpen && "mobile-nav-open")}>
+          <a href="#planner" className={cn(activeNav === "#planner" && "nav-active")} onClick={() => { setActiveNav("#planner"); setMenuOpen(false); }}>Planner</a>
         </div>
       </header>
 
-      <main className="page">
-        {!plan ? <Hero onStart={handleStart} onSample={handleSample} /> : null}
+      <Hero
+        form={form}
+        setForm={setForm}
+        onSubmit={() => submit()}
+        loading={loading}
+        onSample={handleSample}
+        onLocate={handleLocate}
+        locating={locating}
+      />
 
-        <section className="planner-section" id="planner" ref={plannerRef} aria-label="Trip planner">
-          <PlannerForm
-            form={form}
-            setForm={setForm}
-            onSubmit={() => submit()}
-            loading={loading}
-            onSample={handleSample}
-            onLocate={handleLocate}
-            locating={locating}
-          />
-          {error ? (
-            <ErrorBanner message={error} onRetry={() => submit()} />
-          ) : null}
+      <main className="page">
+        <div className="landing-status" aria-live="polite">
+          {error ? <ErrorBanner message={error} onRetry={() => submit()} /> : null}
           {loading && !plan ? <LoadingPanel step={loadingStep} /> : null}
           {loading && plan ? (
             <div className="replan-banner" role="status">
-              <Spinner size={15} /> Refreshing all route weather and ranking…
+              <Spinner size={15} /> Refreshing all route weather and ranking...
             </div>
           ) : null}
-        </section>
+        </div>
 
         {plan ? (
           <Results
@@ -2739,7 +2746,6 @@ function App() {
             setHeatIndex={setHeatIndex}
             playing={playing}
             setPlaying={setPlaying}
-            theme={theme}
             onShare={handleShare}
             onPrint={handlePrint}
             onEdit={handleEdit}
@@ -2747,16 +2753,23 @@ function App() {
             loading={loading}
             resultsRef={resultsRef}
           />
-        ) : (
-          <>
-            <FeatureStrip />
-            <HowItWorks />
-            <RiskExplainer />
-          </>
-        )}
+        ) : null}
+
+        <FeatureStrip />
+        <HowItWorks />
+        <RiskExplainer />
       </main>
 
       <Footer health={health} />
+      <button
+        type="button"
+        className={cn("back-to-top", showTop && "back-to-top-visible")}
+        onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+        aria-label="Back to top"
+        title="Back to top"
+      >
+        <ChevronUp size={20} />
+      </button>
       <Toast toast={toast} onClose={() => setToast(null)} />
     </div>
   );

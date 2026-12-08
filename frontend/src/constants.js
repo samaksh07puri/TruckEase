@@ -22,7 +22,6 @@ export const API = {
 };
 
 export const STORAGE = {
-  theme: "stormroute.theme",
   form: "stormroute.form.v1",
 };
 
@@ -33,8 +32,6 @@ export const MAP_INITIAL_VIEW = {
 
 export const MAP_TILES = {
   light:
-    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
-  dark:
     "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
   attribution:
     'Tiles &copy; <a href="https://www.esri.com/" target="_blank" rel="noreferrer">Esri</a> &mdash; Sources: Esri, TomTom, Garmin, FAO, NOAA, USGS, &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors, and the GIS User Community',
@@ -347,7 +344,7 @@ export const DATA_SOURCES = [
   },
   {
     name: "Esri",
-    role: "Light & dark basemaps",
+    role: "Basemap tiles",
     href: "https://www.esri.com/en-us/maps-we-love/overview",
   },
 ];

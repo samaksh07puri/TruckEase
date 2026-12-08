@@ -24,6 +24,14 @@ class GeocodingError(Exception):
     pass
 
 
+def _is_us_coordinate(lat: float, lon: float) -> bool:
+    # Continental US + Alaska + Hawaii (rough bounds)
+    continental = 24.396308 <= lat <= 49.384358 and -125.0 <= lon <= -66.93457
+    alaska = 51.0 <= lat <= 71.5388 and -179.148909 <= lon <= -129.974167
+    hawaii = 18.5 <= lat <= 20.9 and -160.5 <= lon <= -154.5
+    return continental or alaska or hawaii
+
+
 def _direct_coordinates(query: str) -> dict[str, Any] | None:
     match = COORDINATE_RE.match(query)
     if not match:
@@ -31,6 +39,8 @@ def _direct_coordinates(query: str) -> dict[str, Any] | None:
     lat, lon = float(match.group(1)), float(match.group(2))
     if not (-90 <= lat <= 90 and -180 <= lon <= 180):
         raise GeocodingError("Coordinates are outside valid latitude/longitude ranges.")
+    if not _is_us_coordinate(lat, lon):
+        return None
     hemisphere_lat = "N" if lat >= 0 else "S"
     hemisphere_lon = "E" if lon >= 0 else "W"
     return {
@@ -94,10 +104,26 @@ def _photon_result(feature: dict[str, Any]) -> dict[str, Any] | None:
     }
 
 
+def _is_us_result(item: dict[str, Any]) -> bool:
+    code = str(item.get("country_code") or "").upper()
+    if code == "US":
+        return True
+    country = str(item.get("country") or "").strip().lower()
+    return country in {"united states", "united states of america", "usa"}
+
+
 def _search_photon(query: str, limit: int) -> list[dict[str, Any]]:
     response = requests.get(
         settings.GEOCODING_BASE_URL,
-        params={"q": query, "limit": limit, "lang": "en"},
+        params={
+            "q": query,
+            "limit": max(limit * 3, 10),
+            "lang": "en",
+            "lat": 39.5,
+            "lon": -98.35,
+            "zoom": 5,
+            "location_bias_scale": 0.6,
+        },
         timeout=12,
         headers={"User-Agent": "StormRoute/1.0 (weather-aware truck routing demo)"},
     )
@@ -106,8 +132,10 @@ def _search_photon(query: str, limit: int) -> list[dict[str, Any]]:
     results = []
     for feature in payload.get("features") or []:
         parsed = _photon_result(feature)
-        if parsed:
+        if parsed and _is_us_result(parsed):
             results.append(parsed)
+        if len(results) >= limit:
+            break
     return results
 
 
@@ -119,6 +147,7 @@ def _search_open_meteo(query: str, limit: int) -> list[dict[str, Any]]:
             "count": limit,
             "language": "en",
             "format": "json",
+            "countryCode": "US",
         },
         timeout=12,
         headers={"User-Agent": "StormRoute/1.0 (weather-aware truck routing demo)"},
@@ -163,7 +192,7 @@ def search_places(query: str, limit: int = 6) -> list[dict[str, Any]]:
         return [direct]
 
     limit = max(1, min(int(limit), 10))
-    cache_key = "geocode:v2:" + hashlib.sha1(
+    cache_key = "geocode:v3:us:" + hashlib.sha1(
         f"{query.lower()}:{limit}".encode("utf-8")
     ).hexdigest()
     cached = cache.get(cache_key)
@@ -174,15 +203,17 @@ def search_places(query: str, limit: int = 6) -> list[dict[str, Any]]:
     results: list[dict[str, Any]] = []
 
     try:
-        results = _search_photon(query, limit)
+        results = [item for item in _search_photon(query, limit) if _is_us_result(item)]
     except (requests.RequestException, ValueError, KeyError) as exc:
         errors.append(exc)
 
     if not results:
         try:
-            results = _search_open_meteo(query, limit)
+            results = [item for item in _search_open_meteo(query, limit) if _is_us_result(item)]
         except (requests.RequestException, ValueError, KeyError) as exc:
             errors.append(exc)
+
+    results = results[:limit]
 
     if not results and len(errors) >= 2:
         raise GeocodingError("The location search service is unavailable.") from errors[-1]
