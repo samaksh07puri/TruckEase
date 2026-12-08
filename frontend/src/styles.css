@@ -2406,7 +2406,7 @@ ol {
 }
 
 [data-theme="dark"] .leaflet-tile-pane {
-  filter: saturate(0.72) brightness(0.96);
+  filter: brightness(0.58) contrast(1.2) saturate(0.35);
 }
 
 .endpoint-icon-wrap {
@@ -3465,8 +3465,8 @@ ol {
 
 .footer-bottom {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
+  align-items: center;
+  justify-content: center;
   gap: 22px;
   max-width: 1280px;
   margin: 0 auto;
@@ -3475,6 +3475,7 @@ ol {
   color: var(--faint);
   font-size: 9.5px;
   line-height: 1.5;
+  text-align: center;
 }
 
 .footer-bottom span {
@@ -3506,7 +3507,7 @@ ol {
 
 .footer-bottom p {
   max-width: 840px;
-  text-align: right;
+  text-align: center;
 }
 
 /* ------------------------------------------------------------------
@@ -3849,12 +3850,9 @@ ol {
     padding: 14px 16px 20px;
   }
 
-  .footer-bottom-copy {
-    text-align: left;
-  }
-
+  .footer-bottom-copy,
   .footer-bottom p {
-    text-align: left;
+    text-align: center;
   }
 
   .loading-panel {

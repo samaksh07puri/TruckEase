@@ -33,12 +33,12 @@ export const MAP_INITIAL_VIEW = {
 
 export const MAP_TILES = {
   light:
-    "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
   dark:
-    "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
   attribution:
     'Tiles &copy; <a href="https://www.esri.com/" target="_blank" rel="noreferrer">Esri</a> &mdash; Sources: Esri, TomTom, Garmin, FAO, NOAA, USGS, &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors, and the GIS User Community',
-  maxNativeZoom: 16,
+  maxNativeZoom: 18,
   maxZoom: 19,
 };
 
@@ -352,5 +352,3 @@ export const DATA_SOURCES = [
   },
 ];
 
-export const DISCLAIMER =
-  "StormRoute is a planning aid, not a substitute for official road closures, chain laws, weigh-station guidance, or driver judgment. Forecasts are hourly model data and can change. Always check state DOT and NWS alerts before departure.";
