@@ -10,6 +10,20 @@ rules, and recommends the safest option.
 
 ---
 
+## Screenshots
+
+| Planner | Route comparison and recommendation |
+| --- | --- |
+| ![StormRoute planner](docs/screenshots/landing.png) | ![Route comparison](docs/screenshots/results.png) |
+
+| Checkpoint detail | Dark mode |
+| --- | --- |
+| ![Checkpoint detail](docs/screenshots/results-detail.png) | ![Dark mode](docs/screenshots/dark.png) |
+
+Mobile layout: [view screenshot](docs/screenshots/mobile.png)
+
+---
+
 ## What it does
 
 - **Three route options** from OSRM, with corridor-via fallbacks when the public
@@ -243,13 +257,35 @@ docker run --rm -p 8000:8000 -e DJANGO_SECRET_KEY=change-me stormroute
 Open <http://localhost:8000>. The multi-stage image builds the React app, collects
 static files, and runs Gunicorn.
 
+## Publish to GitHub
+
+1. Create an **empty** repository at <https://github.com/new>. Name it `stormroute`.
+   Do not add a README, license, or `.gitignore` — this project already has them.
+2. In this folder, point the local commit at your new repository:
+
+```powershell
+git remote add origin https://github.com/YOUR-USERNAME/stormroute.git
+git branch -M main
+git push -u origin main
+```
+
+Git will ask you to sign in through the browser the first time. After pushing,
+open `https://github.com/YOUR-USERNAME/stormroute` and confirm the README renders.
+
 ## Deploy to Render
 
-1. Push this repository to GitHub.
+1. Push this repository to GitHub (above).
 2. In Render, choose **New → Blueprint** and select the repo.
 3. Render reads `render.yaml`, builds the Dockerfile, generates a secret key, and
    health-checks `/api/health/`.
 4. After the first deploy, copy the service URL into the README placeholders.
+
+If you prefer a manual service instead of a Blueprint:
+
+- **New → Web Service**, connect the repo, choose **Docker**.
+- Health check path: `/api/health/`.
+- Environment: `DJANGO_DEBUG=0`, `DJANGO_SECRET_KEY=<generated>`,
+  `DJANGO_ALLOWED_HOSTS=*`.
 
 Environment variables are documented in `.env.example`. At minimum set
 `DJANGO_SECRET_KEY` and `DJANGO_DEBUG=0` in production. `DJANGO_ALLOWED_HOSTS=*`
