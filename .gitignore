@@ -31,3 +31,6 @@ Thumbs.db
 plan-*.json
 dom-initial.html
 *.log
+
+# Exported Docker images (large binary, share via Drive/registry)
+deliverables/

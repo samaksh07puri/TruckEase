@@ -1,0 +1,11 @@
+services:
+  stormroute:
+    build: .
+    image: stormroute:1.0
+    ports:
+      - "8080:8000"
+    environment:
+      DJANGO_DEBUG: "0"
+      DJANGO_SECRET_KEY: "${DJANGO_SECRET_KEY:-local-dev-only-change-me}"
+      DJANGO_ALLOWED_HOSTS: "${DJANGO_ALLOWED_HOSTS:-*}"
+    restart: unless-stopped

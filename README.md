@@ -257,6 +257,30 @@ docker run --rm -p 8000:8000 -e DJANGO_SECRET_KEY=change-me stormroute
 Open <http://localhost:8000>. The multi-stage image builds the React app, collects
 static files, and runs Gunicorn.
 
+Or run everything with one command:
+
+```bash
+docker compose up --build
+```
+
+Open <http://localhost:8080>. Stop it with `docker compose down`.
+
+### Share the image
+
+Export a portable image file:
+
+```bash
+docker save stormroute:1.0 -o stormroute-1.0.tar
+```
+
+Send the `.tar` file through Drive, OneDrive, or another file transfer service.
+The recipient loads and runs it:
+
+```bash
+docker load -i stormroute-1.0.tar
+docker run --rm -p 8000:8000 -e DJANGO_SECRET_KEY=change-me stormroute:1.0
+```
+
 ## Publish to GitHub
 
 1. Create an **empty** repository at <https://github.com/new>. Name it `stormroute`.
