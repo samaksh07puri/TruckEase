@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Fragment, forwardRef, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import logoImg from "./assets/logo.png";
 import L from "leaflet";
 import {
@@ -992,29 +992,17 @@ function MapCard({
     <section className="card map-card" aria-label="Route map and corridor weather">
       <div className="card-head map-head">
         <div>
-          <span>
-            <MapIcon size={13} /> Route map
-          </span>
           <h3>Three corridors, checkpoint by checkpoint</h3>
         </div>
-        <div className="map-actions">
-          <button
-            type="button"
-            className={cn("btn btn-soft btn-small", heatVisible && "btn-soft-active")}
-            onClick={() => setHeatVisible((value) => !value)}
-            aria-pressed={heatVisible}
-          >
-            <Layers size={15} /> Weather heat
-          </button>
+        <div className="map-actions map-actions-top">
           <button type="button" className="icon-btn" onClick={onShare} title="Copy share link" aria-label="Copy share link">
             <Share2 size={16} />
           </button>
-          <button type="button" className="icon-btn" onClick={onPrint} title="Print trip brief" aria-label="Print trip brief">
-            <Printer size={16} />
+          <button type="button" className="btn btn-soft btn-small print-btn" onClick={onPrint} title="Print" aria-label="Print">
+            <Printer size={15} /> Print
           </button>
         </div>
       </div>
-
 
       <RouteMap
         plan={plan}
@@ -1023,6 +1011,17 @@ function MapCard({
         heatIndex={heatIndex}
         heatVisible={heatVisible}
       />
+
+      <div className="map-bottom-actions">
+        <button
+          type="button"
+          className={cn("btn btn-soft btn-small", heatVisible && "btn-soft-active")}
+          onClick={() => setHeatVisible((value) => !value)}
+          aria-pressed={heatVisible}
+        >
+          <Layers size={15} /> Weather heat
+        </button>
+      </div>
 
       <div className="heat-controls">
         <div className="heat-top">
@@ -1196,6 +1195,7 @@ function RouteCard({ route, active, onSelect }) {
       className={cn(
         "route-card",
         active && "route-card-active",
+        !active && "route-card-inactive",
         route.recommended && "route-card-recommended"
       )}
       style={{ "--route-color": route.color }}
@@ -1212,7 +1212,6 @@ function RouteCard({ route, active, onSelect }) {
       aria-label={`${route.name}, ${formatMiles(route.distance_miles)}, ${summary.avg_risk_label} average risk`}
     >
       <div className="route-card-top">
-        <span className="route-rank">#{route.rank}</span>
         <div className="route-badges">
           {route.recommended ? (
             <span className="badge badge-reco">
@@ -1279,7 +1278,6 @@ function RouteCards({ plan, activeRouteId, onSelect }) {
     <section className="route-card-section" aria-label="Route comparison">
       <div className="section-heading">
         <div>
-          <span>Route comparison</span>
           <h2>Three ways to run it</h2>
         </div>
         <span className="muted section-note">
@@ -1318,9 +1316,6 @@ function CheckpointTable({ route, interval }) {
     <section className="card checkpoint-card" aria-label={`${route.name} checkpoints`}>
       <div className="card-head">
         <div>
-          <span>
-            <ListOrdered size={13} /> Checkpoint detail
-          </span>
           <h3>{route.name}</h3>
           <p className="card-sub">
             {checkpoints.length} samples every {interval} mi · weather at the truck ETA
@@ -1363,9 +1358,15 @@ function CheckpointTable({ route, interval }) {
                     style={{ "--risk": riskMeta.fill }}
                     onClick={() => setExpanded(isOpen ? null : checkpoint.distance_miles)}
                   >
-                    <td className="cp-mile">
-                      <span className="cp-mile-mark" />
-                      {formatNumber(checkpoint.distance_miles)}
+                    <td className="cp-mile" data-label="Mile">
+                      <div className="cp-mile-cell">
+                        <span className="cp-mile-main">
+                          <span className="cp-mile-mark" />
+                          <span className="cp-mile-value">{formatNumber(checkpoint.distance_miles)}</span>
+                          <span className="cp-mile-unit">Miles</span>
+                        </span>
+                        <ChevronDown size={16} className={cn("cp-row-chevron", isOpen && "cp-row-chevron-open")} aria-hidden="true" />
+                      </div>
                     </td>
                     <td>{formatClock(checkpoint.eta)}</td>
                     <td>
@@ -1375,53 +1376,59 @@ function CheckpointTable({ route, interval }) {
                       </span>
                     </td>
                     <td className={cn(Number(weather.wind_mph) >= 25 && "metric-warn")}>
-                      {formatNumber(weather.wind_mph)} <small>mph</small>
+                      <span className="cp-metric">{formatNumber(weather.wind_mph)} <small>mph</small></span>
                     </td>
                     <td className={cn(Number(weather.rain_in) >= 0.1 && "metric-warn")}>
-                      {Number(weather.rain_in || 0).toFixed(2)}
+                      <span className="cp-metric">{Number(weather.rain_in || 0).toFixed(2)}</span>
                     </td>
                     <td className={cn(Number(weather.snow_in) >= 0.5 && "metric-warn")}>
-                      {Number(weather.snow_in || 0).toFixed(2)}
+                      <span className="cp-metric">{Number(weather.snow_in || 0).toFixed(2)}</span>
                     </td>
-                    <td>{formatNumber(weather.temp_f)}°</td>
                     <td>
-                      <RiskPill level={risk.level} label={risk.label} size="sm" />
-                      {risk.ice_risk ? (
-                        <span className="ice-flag" title="Freezing temperatures">
-                          <Snowflake size={12} />
-                        </span>
-                      ) : null}
+                      <span className="cp-metric">{formatNumber(weather.temp_f)}°</span>
+                    </td>
+                    <td>
+                      <span className="cp-metric cp-metric-risk">
+                        <RiskPill level={risk.level} label={risk.label} size="sm" />
+                        {risk.ice_risk ? (
+                          <span className="ice-flag" title="Freezing temperatures">
+                            <Snowflake size={12} />
+                          </span>
+                        ) : null}
+                      </span>
                     </td>
                   </tr>
-                  {isOpen ? (
-                    <tr className="cp-detail-row">
-                      <td colSpan={8}>
-                        <div className="cp-detail">
-                          <div className="cp-detail-grid">
-                            <span>Gusts <strong>{formatNumber(weather.gust_mph)} mph</strong></span>
-                            <span>Visibility <strong>{formatNumber(weather.visibility_mi, 1)} mi</strong></span>
-                            <span>Precip chance <strong>{formatNumber(weather.precip_probability)}%</strong></span>
-                            <span>Segment <strong>{formatMiles(checkpoint.segment_miles)}</strong></span>
-                          </div>
-                          <div className="cp-drivers">
-                            {(risk.drivers || []).map((driver) => (
-                              <span key={driver.factor} className="driver-chip" style={{ borderColor: riskFor(driver.level).fill }}>
-                                {driver.label}: {formatNumber(driver.value, driver.factor === "wind" ? 0 : 2)} {driver.unit}
-                              </span>
-                            ))}
-                          </div>
-                          {risk.notes?.length ? (
-                            <ul className="cp-notes">
-                              {risk.notes.map((note) => (
-                                <li key={note}>{note}</li>
+                  <tr className={cn("cp-detail-row", isOpen && "cp-detail-row-open")}>
+                    <td colSpan={8}>
+                      <div className="cp-detail-anim" aria-hidden={!isOpen}>
+                        <div className="cp-detail-anim-inner">
+                          <div className="cp-detail">
+                            <div className="cp-detail-grid">
+                              <span>Gusts <strong>{formatNumber(weather.gust_mph)} mph</strong></span>
+                              <span>Visibility <strong>{formatNumber(weather.visibility_mi, 1)} mi</strong></span>
+                              <span>Precip chance <strong>{formatNumber(weather.precip_probability)}%</strong></span>
+                              <span>Segment <strong>{formatMiles(checkpoint.segment_miles)}</strong></span>
+                            </div>
+                            <div className="cp-drivers">
+                              {(risk.drivers || []).map((driver) => (
+                                <span key={driver.factor} className="driver-chip" style={{ borderColor: riskFor(driver.level).fill }}>
+                                  {driver.label}: {formatNumber(driver.value, driver.factor === "wind" ? 0 : 2)} {driver.unit}
+                                </span>
                               ))}
-                            </ul>
-                          ) : null}
-                          {risk.load_note ? <p className="cp-load-note">{risk.load_note}</p> : null}
+                            </div>
+                            {risk.notes?.length ? (
+                              <ul className="cp-notes">
+                                {risk.notes.map((note) => (
+                                  <li key={note}>{note}</li>
+                                ))}
+                              </ul>
+                            ) : null}
+                            {risk.load_note ? <p className="cp-load-note">{risk.load_note}</p> : null}
+                          </div>
                         </div>
-                      </td>
-                    </tr>
-                  ) : null}
+                      </div>
+                    </td>
+                  </tr>
                 </Fragment>
               );
             })}
@@ -1451,9 +1458,6 @@ function AlertsCard({ route }) {
     <section className="card alerts-card" aria-label="Weather alerts">
       <div className="card-head">
         <div>
-          <span>
-            <TriangleAlert size={13} /> Weather alerts
-          </span>
           <h3>{alerts.length ? `${alerts.length} corridor alert${alerts.length > 1 ? "s" : ""}` : "Corridor is clear"}</h3>
         </div>
         {ice > 0 ? (
@@ -1521,9 +1525,6 @@ function OptimizerCard({ optimizer, onApplyDeparture, loading }) {
     <section className="card optimizer-card" aria-label="Departure optimizer">
       <div className="card-head">
         <div>
-          <span>
-            <CalendarClock size={13} /> Departure optimizer
-          </span>
           <h3>Could a later start avoid the worst weather?</h3>
           <p className="card-sub">{optimizer.headline}</p>
         </div>
@@ -1722,11 +1723,22 @@ function Results({
 
   return (
     <div className="results" ref={resultsRef}>
+      <div className="print-only print-brand-bar print-brand-bar-top" aria-hidden="true">
+        <div className="print-brand-left">
+          <img src={logoImg} alt="" className="print-brand-logo" />
+          <div className="print-brand-name">
+            <strong>{APP.name}</strong>
+            <small>{APP.tagline}</small>
+          </div>
+        </div>
+        <div className="print-brand-right">
+          <strong>{APP.name}</strong>
+          <span>Trip brief</span>
+        </div>
+      </div>
+
       <div className="results-head">
         <div className="results-title">
-          <span>
-            <CheckCircle2 size={13} /> Plan ready · generated {formatClock(meta.generated_at)}
-          </span>
           <h2>
             <span>{meta.origin_label || meta.origin?.label}</span>
             <ArrowRight size={22} className="route-arrow" />
@@ -1782,6 +1794,20 @@ function Results({
 
       <WarningsCard warnings={plan.warnings} />
       <MethodologyCard />
+
+      <div className="print-only print-brand-bar print-brand-bar-bottom" aria-hidden="true">
+        <div className="print-brand-left">
+          <img src={logoImg} alt="" className="print-brand-logo" />
+          <div className="print-brand-name">
+            <strong>{APP.name}</strong>
+            <small>{APP.tagline}</small>
+          </div>
+        </div>
+        <div className="print-brand-right">
+          <strong>{APP.name}</strong>
+          <span>{meta.origin_label || meta.origin?.label} to {meta.destination_label || meta.destination?.label}</span>
+        </div>
+      </div>
     </div>
   );
 }
@@ -2028,6 +2054,30 @@ function HowItWorks() {
 }
 
 function RiskExplainer() {
+  const [openLoad, setOpenLoad] = useState(false);
+  const [openRules, setOpenRules] = useState({ wind: false, rain: false, snow: false });
+
+  const isMobileRules = () =>
+    typeof window !== "undefined" && window.matchMedia && window.matchMedia("(max-width: 640px)").matches;
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return undefined;
+    const mq = window.matchMedia("(max-width: 640px)");
+    const sync = () => {
+      // Keep desktop/tablet always expanded; mobile starts collapsed.
+      if (!mq.matches) {
+        setOpenLoad(true);
+        setOpenRules({ wind: true, rain: true, snow: true });
+      } else {
+        setOpenLoad(false);
+        setOpenRules({ wind: false, rain: false, snow: false });
+      }
+    };
+    sync();
+    mq.addEventListener?.("change", sync);
+    return () => mq.removeEventListener?.("change", sync);
+  }, []);
+
   return (
     <section className="info-section rules-section" id="rules" aria-label="Risk rules and ranking">
       <div className="section-heading">
@@ -2040,51 +2090,76 @@ function RiskExplainer() {
       </div>
 
       <div className="rules-grid">
-        {RISK_RULE_TABLE.map((rule, index) => (
-          <div className="rule-card" key={rule.key}>
-            <div className="rule-card-head">
-              <span className="rule-icon">
-                {rule.key === "wind" ? <Wind size={18} /> : rule.key === "rain" ? <Droplets size={18} /> : <Snowflake size={18} />}
-              </span>
-              <div>
-                <h3>{rule.title}</h3>
-                <p>{rule.unit}</p>
+        {RISK_RULE_TABLE.map((rule) => {
+          const isOpen = !!openRules[rule.key];
+          return (
+            <div className={cn("rule-card rule-card-collapsible-card", isOpen && "rule-card-open")} key={rule.key}>
+              <button
+                type="button"
+                className="rule-card-head rule-card-head-toggle"
+                onClick={() => { if (isMobileRules()) setOpenRules((prev) => ({ ...prev, [rule.key]: !prev[rule.key] })); }}
+                aria-expanded={isOpen}
+                aria-controls={`rule-card-${rule.key}`}
+              >
+                <span className="rule-icon">
+                  {rule.key === "wind" ? <Wind size={18} /> : rule.key === "rain" ? <Droplets size={18} /> : <Snowflake size={18} />}
+                </span>
+                <div className="rule-card-head-copy">
+                  <h3>{rule.title}</h3>
+                  <p>{rule.unit}</p>
+                </div>
+                <ChevronDown size={18} className={cn("rule-card-toggle-icon", isOpen && "rule-card-toggle-icon-open")} aria-hidden="true" />
+              </button>
+              <div id={`rule-card-${rule.key}`} className={cn("rule-card-collapsible", isOpen && "rule-card-collapsible-open")}>
+                <div className="rule-card-collapsible-inner">
+                  <div className="rule-rows">
+                    {rule.thresholds.map((threshold, index) => (
+                      <div className="rule-row" key={threshold}>
+                        <span className="rule-level">
+                          <span className="mini-dot" style={{ background: RISK_LEVELS[index].fill }} />
+                          {RISK_LEVELS[index].label}
+                        </span>
+                        <span className="rule-threshold">{threshold}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               </div>
             </div>
-            <div className="rule-rows">
-              {rule.thresholds.map((threshold, index) => (
-                <div className="rule-row" key={threshold}>
-                  <span className="rule-level">
-                    <span className="mini-dot" style={{ background: RISK_LEVELS[index].fill }} />
-                    {RISK_LEVELS[index].label}
-                  </span>
-                  <span className="rule-threshold">{threshold}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        ))}
+          );
+        })}
 
-        <div className="rule-card rule-card-load">
-          <div className="rule-card-head">
+        <div className={cn("rule-card rule-card-load", openLoad && "rule-card-load-open")}>
+          <button
+            type="button"
+            className="rule-card-head rule-card-head-toggle"
+            onClick={() => { if (isMobileRules()) setOpenLoad((v) => !v); }}
+            aria-expanded={openLoad}
+            aria-controls="load-escalation-body"
+          >
             <span className="rule-icon">
               <Scale size={18} />
             </span>
-            <div>
+            <div className="rule-card-head-copy">
               <h3>Load escalation</h3>
               <p>Applied after the base wind level</p>
             </div>
-          </div>
-          <div className="load-rule-list">
-            {LOAD_RULES.map((rule) => (
-              <div className="load-rule" key={rule.condition}>
-                <span className="mini-dot" style={{ background: riskFor(rule.level).fill }} />
-                <div>
-                  <strong>{rule.condition}</strong>
-                  <small>{rule.effect}</small>
-                </div>
+            <ChevronDown size={18} className={cn("rule-card-toggle-icon", openLoad && "rule-card-toggle-icon-open")} aria-hidden="true" />
+          </button>
+          <div id="load-escalation-body" className={cn("rule-card-collapsible", openLoad && "rule-card-collapsible-open")}>
+            <div className="rule-card-collapsible-inner">
+              <div className="load-rule-list">
+                {LOAD_RULES.map((rule) => (
+                  <div className="load-rule" key={rule.condition}>
+                    <span className="mini-dot" style={{ background: riskFor(rule.level).fill }} />
+                    <div>
+                      <strong>{rule.condition}</strong>
+                      <small>{rule.effect}</small>
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
+            </div>
           </div>
         </div>
       </div>
@@ -2110,16 +2185,16 @@ function RiskExplainer() {
   );
 }
 
-function LoadingPanel({ step }) {
+const LoadingPanel = forwardRef(function LoadingPanel({ step }, ref) {
   return (
-    <section className="loading-panel" aria-live="polite" aria-busy="true">
+    <section className="loading-panel" ref={ref} aria-live="polite" aria-busy="true">
       <div className="loading-visual">
         <div className="radar">
           <span className="radar-ring" />
           <span className="radar-ring" />
           <span className="radar-ring" />
           <span className="radar-sweep" />
-          <Truck size={24} className="radar-truck" />
+          <img src={logoImg} alt="" className="radar-truck" />
         </div>
         <span className="loading-tag">Working</span>
       </div>
@@ -2148,7 +2223,7 @@ function LoadingPanel({ step }) {
       </div>
     </section>
   );
-}
+});
 
 function ErrorBanner({ message, onRetry }) {
   return (
@@ -2435,6 +2510,7 @@ function App() {
   const [activeNav, setActiveNav] = useState("#planner");
 
   const resultsRef = useRef(null);
+  const loadingPanelRef = useRef(null);
   const plannerRef = useRef(null);
   const bootRan = useRef(false);
 
@@ -2507,6 +2583,9 @@ function App() {
       setLoading(true);
       setError(null);
       setPlaying(false);
+      setTimeout(() => {
+        loadingPanelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 60);
       try {
         const response = await fetch(API.plan, {
           method: "POST",
@@ -2574,13 +2653,16 @@ function App() {
     if (bootRan.current) return;
     bootRan.current = true;
     const params = new URLSearchParams(window.location.search);
-    if (!params.get("olat") || !params.get("dlat")) return;
-    const restored = formFromShare(params);
-    if (!restored) return;
-    setForm(restored);
-    const { payload } = buildPayload(restored);
-    if (payload) requestPlan(payload);
-  }, [requestPlan]);
+    if (!params.toString()) return;
+
+    // Always start fresh on page load/refresh: clear URL params so previous
+    // search results do not reappear and the user must search again.
+    try {
+      window.history.replaceState(null, "", window.location.pathname);
+    } catch {
+      /* ignore */
+    }
+  }, []);
 
   const handleSample = useCallback(
     (trip) => {
@@ -2733,9 +2815,9 @@ function App() {
       <main className="page">
         <div className="landing-status" aria-live="polite">
           {error ? <ErrorBanner message={error} onRetry={() => submit()} /> : null}
-          {loading && !plan ? <LoadingPanel step={loadingStep} /> : null}
+          {loading && !plan ? <LoadingPanel ref={loadingPanelRef} step={loadingStep} /> : null}
           {loading && plan ? (
-            <div className="replan-banner" role="status">
+            <div className="replan-banner" ref={loadingPanelRef} role="status">
               <Spinner size={15} /> Refreshing all route weather and ranking...
             </div>
           ) : null}

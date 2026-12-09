@@ -18,7 +18,7 @@
   --text: #0f172a;
   --text-2: #334155;
   --muted: #64748b;
-  --faint: #94a3b8;
+  --faint: #000000;
   --border: #e2e8f0;
   --border-strong: #cbd5e1;
 
@@ -1100,8 +1100,27 @@ ol {
   font-size: 13.5px;
 }
 
+.input-wrap input::placeholder,
 .text-input::placeholder {
-  color: var(--faint);
+  color: #94a3b8 !important;
+  opacity: 1;
+}
+
+.input-wrap input::-webkit-input-placeholder,
+.text-input::-webkit-input-placeholder {
+  color: #94a3b8 !important;
+  opacity: 1;
+}
+
+.input-wrap input::-moz-placeholder,
+.text-input::-moz-placeholder {
+  color: #94a3b8 !important;
+  opacity: 1;
+}
+
+.input-wrap input:-ms-input-placeholder,
+.text-input:-ms-input-placeholder {
+  color: #94a3b8 !important;
 }
 
 .text-input[type="datetime-local"] {
@@ -1496,11 +1515,14 @@ ol {
 .radar-truck {
   position: relative;
   z-index: 2;
-  color: var(--accent-ink);
-  background: var(--surface);
-  border-radius: 50%;
-  padding: 8px;
-  box-shadow: var(--shadow-sm);
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
 }
 
 .loading-tag {
@@ -2131,6 +2153,34 @@ ol {
   border-bottom: 1px solid var(--border);
 }
 
+.rule-card-head-toggle {
+  width: 100%;
+  padding: 0 0 12px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: default;
+}
+
+.rule-card-head-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.rule-card-toggle-icon {
+  display: none;
+  flex: none;
+  color: var(--muted);
+  transition: transform 0.22s ease;
+}
+
+.rule-card-toggle-icon-open {
+  transform: rotate(180deg);
+}
+
 .rule-icon {
   display: inline-flex;
   align-items: center;
@@ -2200,6 +2250,14 @@ ol {
 
 .rule-card-load {
   justify-content: flex-start;
+}
+
+.rule-card-collapsible {
+  display: block;
+}
+
+.rule-card-collapsible-inner {
+  min-height: 0;
 }
 
 .load-rule-list {
@@ -2748,6 +2806,16 @@ ol {
   flex: none;
 }
 
+.map-actions-top {
+  margin-left: auto;
+}
+
+.map-bottom-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+
 .map-route-tabs {
   display: flex;
   gap: 6px;
@@ -3277,7 +3345,7 @@ ol {
 
 .checkpoint-table th {
   padding: 8px 9px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid #94a3b8;
   color: var(--faint);
   font-size: 9px;
   font-weight: 700;
@@ -3289,7 +3357,7 @@ ol {
 
 .checkpoint-table td {
   padding: 7px 9px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid #cbd5e1;
   color: var(--text-2);
   vertical-align: middle;
   white-space: nowrap;
@@ -3310,7 +3378,7 @@ ol {
 }
 
 .cp-row td:first-child {
-  box-shadow: inset 3px 0 0 var(--risk);
+  box-shadow: none;
 }
 
 .cp-mile {
@@ -3320,14 +3388,52 @@ ol {
   font-weight: 600;
 }
 
+.cp-mile-cell,
+.cp-mile-main {
+  display: inline-flex;
+  align-items: center;
+}
+
+.cp-mile-cell {
+  width: 100%;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cp-mile-main {
+  gap: 6px;
+  min-width: 0;
+}
+
+.cp-mile-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.cp-mile-unit {
+  color: var(--muted);
+  font-family: var(--font);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.cp-row-chevron {
+  flex: none;
+  color: var(--text-2);
+  transition: transform 0.22s ease, color 0.22s ease;
+}
+
+.cp-row:hover .cp-row-chevron,
+.cp-row-open .cp-row-chevron {
+  color: var(--text);
+}
+
+.cp-row-chevron-open {
+  transform: rotate(180deg);
+}
+
 .cp-mile-mark {
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  margin-right: 6px;
-  border-radius: 50%;
-  background: var(--risk);
-  vertical-align: 1px;
+  display: none;
 }
 
 .condition {
@@ -3343,6 +3449,18 @@ ol {
 .checkpoint-table small {
   color: var(--faint);
   font-size: 8.5px;
+}
+
+.cp-metric {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.cp-metric-risk {
+  align-items: center;
 }
 
 .metric-warn {
@@ -3362,25 +3480,43 @@ ol {
   padding: 0;
   background: var(--surface-2);
   white-space: normal;
+  border-bottom: 0;
 }
 
-.cp-row-open + .cp-detail-row td {
+.cp-detail-row-open td {
   border-bottom: 1px solid var(--border);
 }
 
+.cp-detail-anim {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.24s ease;
+}
+
+.cp-detail-row-open .cp-detail-anim {
+  grid-template-rows: 1fr;
+}
+
+.cp-detail-anim-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
 .cp-detail {
-  padding: 11px 14px 13px 19px;
+  padding: 14px 24px;
 }
 
 .cp-detail-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px 12px;
+  gap: 10px 16px;
 }
 
 .cp-detail-grid span {
   display: flex;
   flex-direction: column;
+  align-items: center;
+  text-align: center;
   color: var(--faint);
   font-size: 9px;
   text-transform: uppercase;
@@ -3388,7 +3524,7 @@ ol {
 }
 
 .cp-detail-grid strong {
-  margin-top: 1px;
+  margin-top: 2px;
   color: var(--text-2);
   font-size: 11px;
   font-weight: 600;
@@ -4541,16 +4677,18 @@ ol {
   }
 
   .map-head {
-    flex-direction: column;
-    gap: 9px;
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
   }
 
   .map-actions {
-    width: 100%;
+    width: auto;
   }
 
-  .map-actions .icon-btn:first-of-type {
-    margin-left: auto;
+  .map-bottom-actions {
+    justify-content: flex-end;
   }
 
   .map-legend {
@@ -4939,7 +5077,10 @@ ol {
 
   .checkpoint-table tbody tr.cp-row {
     padding: 10px 10px;
-    border-bottom: 1px solid var(--border);
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    margin-bottom: 8px;
+    background: #fff;
   }
 
   .checkpoint-table td {
@@ -4962,7 +5103,7 @@ ol {
     text-align: left;
   }
 
-  .checkpoint-table td:nth-child(1)::before { content: "Mile"; }
+  .checkpoint-table td:nth-child(1)::before { content: ""; display: none; }
   .checkpoint-table td:nth-child(2)::before { content: "ETA"; }
   .checkpoint-table td:nth-child(3)::before { content: "Conditions"; }
   .checkpoint-table td:nth-child(4)::before { content: "Wind"; }
@@ -4971,8 +5112,74 @@ ol {
   .checkpoint-table td:nth-child(7)::before { content: "Temp"; }
   .checkpoint-table td:nth-child(8)::before { content: "Risk"; }
 
-  .checkpoint-table .cp-detail-row {
-    display: none !important;
+  /* Mobile: show Mile only when collapsed; reveal rest smoothly on open */
+  .checkpoint-table tbody tr.cp-row td:not(.cp-mile) {
+    max-height: 0;
+    opacity: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    border: 0;
+    overflow: hidden;
+    pointer-events: none;
+    transition: max-height 0.24s ease, opacity 0.2s ease, padding 0.24s ease;
+  }
+
+  .checkpoint-table tbody tr.cp-row.cp-row-open td:not(.cp-mile) {
+    max-height: 64px;
+    opacity: 1;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    pointer-events: auto;
+  }
+
+  .checkpoint-table tbody tr.cp-row td.cp-mile {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 0;
+  }
+
+  .cp-mile-cell {
+    width: 100%;
+    margin-left: 0;
+  }
+  .cp-mile-unit {
+    display: inline;
+  }
+
+  .checkpoint-table tbody tr.cp-detail-row {
+    display: block;
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  .checkpoint-table tbody tr.cp-detail-row td {
+    display: block;
+    padding: 0;
+    text-align: left;
+  }
+
+  .checkpoint-table tbody tr.cp-detail-row td::before {
+    content: none;
+    display: none;
+  }
+
+  .cp-detail-row-open td {
+    border-bottom: 1px solid var(--border);
+  }
+
+  .cp-detail {
+    padding: 12px 16px;
+  }
+
+  .cp-detail-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 12px;
+  }
+
+  .cp-detail-grid span {
+    align-items: center;
+    text-align: center;
   }
 
   .cp-row td:first-child {
@@ -5011,6 +5218,11 @@ ol {
     0 0 0 2px rgba(20, 184, 166, 0.22);
 }
 
+/* Print-only elements (hidden on screen) */
+.print-only {
+  display: none !important;
+}
+
 @media print {
   @page {
     margin: 12mm;
@@ -5043,12 +5255,79 @@ ol {
   .optimizer-card,
   .method-card,
   .warnings-card,
+  .alerts-card,
   .toast,
   .footer,
   .replan-banner,
   .error-banner,
-  .route-view {
+  .route-view,
+  .print-btn,
+  .cp-row-chevron,
+  .table-foot {
     display: none !important;
+  }
+
+  .print-only {
+    display: flex !important;
+  }
+
+  .print-brand-bar {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 0;
+    border-bottom: 1px solid #cbd5e1;
+    margin-bottom: 14px;
+  }
+
+  .print-brand-bar-bottom {
+    margin-top: 18px;
+    margin-bottom: 0;
+    padding-top: 10px;
+    padding-bottom: 0;
+    border-bottom: 0;
+    border-top: 1px solid #cbd5e1;
+  }
+
+  .print-brand-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .print-brand-logo {
+    width: 34px;
+    height: 34px;
+    object-fit: contain;
+    flex: none;
+  }
+
+  .print-brand-name {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+  }
+
+  .print-brand-name strong,
+  .print-brand-right strong {
+    font-size: 14px;
+    color: #0f172a;
+  }
+
+  .print-brand-name small,
+  .print-brand-right span {
+    font-size: 10px;
+    color: #475569;
+  }
+
+  .print-brand-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    text-align: right;
+    line-height: 1.25;
   }
 
   .page {
@@ -5088,12 +5367,119 @@ ol {
   }
 
   .route-card-section {
-    margin-top: 14px;
+    margin-top: 0;
+    margin-bottom: 8px;
+  }
+
+  .route-card-section .section-heading {
+    margin-bottom: 8px;
   }
 
   .route-cards {
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .route-card-inactive {
+    display: none !important;
+  }
+
+  .route-card-active {
+    max-width: 100%;
+  }
+
+  .detail-grid,
+  .detail-grid-with-optimizer {
+    display: block !important;
+    margin-top: 0 !important;
+    gap: 0 !important;
+  }
+
+  .detail-left {
+    display: block;
+  }
+
+  .checkpoint-card {
+    margin-top: 0 !important;
+    padding: 10px 0 0;
+    border: 0 !important;
+    box-shadow: none !important;
+    background: #fff !important;
+  }
+
+  .checkpoint-card .card-head {
+    margin-bottom: 8px;
+  }
+
+  .table-scroll {
+    max-height: none !important;
+    overflow: visible !important;
+    border: 1px solid #000 !important;
+    border-radius: 0 !important;
+  }
+
+  .checkpoint-table {
+    min-width: 0 !important;
+    width: 100%;
+    border-collapse: collapse !important;
+    font-size: 10px;
+  }
+
+  .checkpoint-table th,
+  .checkpoint-table td {
+    border: 1px solid #000 !important;
+    color: #000 !important;
+    padding: 5px 6px !important;
+    background: #fff !important;
+  }
+
+  .checkpoint-table th {
+    background: #f3f4f6 !important;
+    font-weight: 700;
+  }
+
+  .checkpoint-table td::before {
+    color: #000 !important;
+  }
+
+  .cp-row td:first-child {
+    box-shadow: none !important;
+  }
+
+  .cp-mile-mark {
+    border: 1px solid #000;
+  }
+
+  /* Print: show expanded row details (no dropdown interaction) */
+  .cp-detail-anim {
+    display: block !important;
+    grid-template-rows: 1fr !important;
+  }
+
+  .cp-detail-anim-inner {
+    overflow: visible !important;
+  }
+
+  .cp-detail-row td {
+    border: 1px solid #000 !important;
+    padding: 0 !important;
+  }
+
+  .cp-detail {
+    padding: 8px 10px;
+  }
+
+  .cp-detail-grid span,
+  .cp-detail-grid strong,
+  .cp-notes,
+  .cp-load-note,
+  .driver-chip {
+    color: #000 !important;
+  }
+
+  .driver-chip {
+    border-color: #000 !important;
+    background: #fff !important;
   }
 
   .route-card {
@@ -5154,5 +5540,27 @@ ol {
   a {
     color: #0f766e;
     text-decoration: none;
+  }
+}
+
+
+/* Rule cards: collapsible on mobile only */
+@media (max-width: 640px) {
+  .rule-card-head-toggle { cursor: pointer; }
+  .rule-card-toggle-icon { display: inline-flex; }
+  .rule-card-collapsible {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.24s ease;
+  }
+  .rule-card-collapsible-open { grid-template-rows: 1fr; }
+  .rule-card-collapsible-inner { overflow: hidden; }
+  .rule-card:not(.rule-card-open):not(.rule-card-load-open) .rule-card-head-toggle {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+  .rule-card:not(.rule-card-open):not(.rule-card-load-open) .rule-rows,
+  .rule-card:not(.rule-card-open):not(.rule-card-load-open) .load-rule-list {
+    margin-top: 0;
   }
 }
