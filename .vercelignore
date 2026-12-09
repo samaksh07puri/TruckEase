@@ -1,0 +1,13 @@
+.git/
+.venv/
+venv/
+**/__pycache__/
+**/*.pyc
+frontend/node_modules/
+frontend/Logo/
+deliverables/
+*.log
+.env
+.env.*
+backend/db.sqlite3
+backend/staticfiles/
