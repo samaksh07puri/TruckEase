@@ -5,23 +5,6 @@ load weight. StormRoute builds three road routes, samples the forecast at each
 checkpoint using the truck's ETA, scores wind / rain / snow against load-aware
 rules, and recommends the safest option.
 
-> Live demo placeholder: add your deployed URL here.
-> Walkthrough placeholder: add your Loom URL here.
-
----
-
-## Screenshots
-
-| Planner | Route comparison and recommendation |
-| --- | --- |
-| ![StormRoute planner](docs/screenshots/landing.png) | ![Route comparison](docs/screenshots/results.png) |
-
-| Checkpoint detail | Dark mode |
-| --- | --- |
-| ![Checkpoint detail](docs/screenshots/results-detail.png) | ![Dark mode](docs/screenshots/dark.png) |
-
-Mobile layout: [view screenshot](docs/screenshots/mobile.png)
-
 ---
 
 ## What it does
@@ -302,7 +285,7 @@ open `https://github.com/YOUR-USERNAME/stormroute` and confirm the README render
 2. In Render, choose **New → Blueprint** and select the repo.
 3. Render reads `render.yaml`, builds the Dockerfile, generates a secret key, and
    health-checks `/api/health/`.
-4. After the first deploy, copy the service URL into the README placeholders.
+4. After the first deploy, open the service URL to verify the app.
 
 If you prefer a manual service instead of a Blueprint:
 
@@ -350,20 +333,6 @@ is convenient for a demo; set the real host for a hardened deployment.
 - The in-memory cache is per process. A multi-worker deployment may fetch the same
   forecast more than once; add Redis if that matters.
 - The planner stores no trips and requires no database tables.
-
----
-
-## Deliverables
-
-| Item | Status |
-| --- | --- |
-| Source code (React + Django) | Complete |
-| Three frontend files (`App.jsx`, `styles.css`, `constants.js`) | Complete |
-| Backend tests and build | Complete |
-| Docker + Render blueprint | Complete |
-| GitHub repository | Requires your GitHub account |
-| Hosted application | Requires your hosting account |
-| Loom walkthrough | Requires your recording |
 
 ---
 
